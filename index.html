@@ -138,6 +138,9 @@ const cls=n=>n>0?'pos':n<0?'neg':'';
 
 let S={user:null,token:store.get('r19_token',null),mode:store.get('r19_mode',null),hist:{},games:[],perfs:{},goalId:store.get('r19_goal',null),editing:null};
 let goals=store.get('r19_goals',[]).map((g,i)=>({id:g.id||('g'+i+g.start),...g}));
+// one goal per time control + target + deadline; the newest one wins
+{const seen=new Map();goals.forEach(g=>seen.set(g.mode+'|'+g.target+'|'+g.end,g));goals=[...seen.values()];saveGoalsNow();}
+function saveGoalsNow(){store.set('r19_goals',goals)}
 let notes=store.get('r19_notes',{});
 const saveGoals=()=>store.set('r19_goals',goals);
 
@@ -304,7 +307,7 @@ $('gSave').onclick=async()=>{
   const g={id:S.editing||('g'+Date.now().toString(36)),mode:$('gMode').value,target:+$('gTarget').value,start:$('gStart').value,end:$('gEnd').value};
   if($('gStartR').value)g.startR=+$('gStartR').value;
   if(!g.target||!g.start||!g.end||g.end<g.start){$('gSave').textContent='Check the dates';return}
-  goals=goals.filter(x=>x.id!==g.id);goals.push(g);saveGoals();S.mode=g.mode;S.goalId=g.id;store.set('r19_goal',g.id);store.set('r19_mode',g.mode);
+  goals=goals.filter(x=>x.id!==g.id&&!(x.mode===g.mode&&x.target===g.target&&x.end===g.end));goals.push(g);saveGoals();S.mode=g.mode;S.goalId=g.id;store.set('r19_goal',g.id);store.set('r19_mode',g.mode);
   $('gform').hidden=true;$('gSave').textContent='Save goal';await loadAll().catch(()=>{});render();
 };
 
