@@ -4,74 +4,103 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Road to 1900</title>
+<meta name="claude:search" content="A Lichess rating tracker. Sign in with Lichess or enter a username to see ratings per time control, a rating chart, and goal spreadsheets with daily targets, games, wins and losses filled in automatically. Styled in Lichess's dark grey, blue and green.">
+<meta name="theme-color" content="#161512">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#efeae0,#161512);--panel:light-dark(#fffdf8,#262421);--ink:light-dark(#1d1a16,#e8e3d9);--mute:light-dark(#6f685d,#9a9286);--line:light-dark(#d9d2c4,#3a3732);--acc:#c8541e;--good:#5f9a2b;--bad:#c33}
+:root{color-scheme:light dark;--bg:light-dark(#edebe9,#161512);--panel:light-dark(#fff,#262421);--panel2:light-dark(#f7f6f5,#2e2c29);--ink:light-dark(#4d4d4d,#bababa);--hi:light-dark(#222,#e3e3e3);--mute:light-dark(#888,#8a8784);--line:light-dark(#dcdbd9,#3d3b38);--blue:#3692e7;--green:#629924;--red:#cc3333;--gold:#d59120}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1100px;margin:auto;padding:16px}
-h1{font-size:clamp(30px,6vw,48px);line-height:1.05;margin:8px 0 4px;font-weight:800}
-h2{font-size:20px;margin:0 0 10px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
-button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px}
-button{cursor:pointer;font-weight:600}button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.mute{color:var(--mute);font-size:14px}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tabs button{flex:none}.tabs button.on{background:var(--ink);color:var(--bg)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.kpi b{display:block;font-size:30px;line-height:1.1}.kpi>span{font-size:13px;color:var(--mute)}
-.bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
-th{font-size:13px;color:var(--mute);font-weight:600}
-.pos{color:var(--good)}.neg{color:var(--bad)}.today td{background:light-dark(#f7e7d9,#33261c)}
-.scroll{overflow-x:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:auto;padding:12px 14px 40px}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:6px 0 2px;color:var(--hi);font-weight:700}
+h2{font-size:18px;margin:0 0 10px;color:var(--hi);font-weight:700}
+.panel{background:var(--panel);border-radius:6px;padding:14px;margin:12px 0;box-shadow:0 2px 2px rgba(0,0,0,.08)}
+button,input,select{font:inherit;font-size:16px;min-height:40px;border-radius:4px;border:1px solid var(--line);background:var(--panel2);color:var(--hi);padding:6px 12px}
+button{cursor:pointer;font-weight:500}button.p{background:var(--blue);color:#fff;border-color:var(--blue)}button.g{background:var(--green);color:#fff;border-color:var(--green)}
+button.s{min-height:34px;padding:4px 10px;font-size:14px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{flex:1}
+.mute{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:0;overflow-x:auto;border-bottom:2px solid var(--line)}
+.tabs button{flex:none;border:0;border-radius:0;background:none;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px;padding:8px 14px}
+.tabs button.on{color:var(--hi);border-bottom-color:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.kpi b{display:block;font-size:26px;line-height:1.15;color:var(--hi)}.kpi>span{font-size:12px;color:var(--mute)}
+.pos{color:var(--green)!important}.neg{color:var(--red)!important}
+.bar{height:10px;background:var(--panel2);border-radius:5px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--green)}
 svg text{fill:var(--mute);font-size:11px}
-.goal{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
-.hide{display:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>Road to 1900</h1>
+<div class="row"><h1>Road to 1900</h1></div>
 <p class="mute" id="who">Not signed in.</p>
 
+<style>
+#login .row{margin-top:6px}
+</style>
 <div class="panel" id="login">
 <h2>Connect Lichess</h2>
-<div class="row"><button class="p" id="oauth">Sign in with Lichess</button><span class="mute">or</span>
+<div class="row"><button class="g" id="oauth">Sign in with Lichess</button><span class="mute">or</span>
 <input id="uname" placeholder="Lichess username" autocomplete="off" autocapitalize="off"><button id="ubtn">Load</button></div>
 <p class="mute" id="fileNote"></p>
 </div>
 
-<div id="app" class="hide">
-<div class="row"><div class="tabs" id="tabs"></div><span style="flex:1"></span><button id="refresh">Refresh</button><button id="logout">Sign out</button></div>
+<div id="app" hidden>
+<div class="row"><div class="tabs sp" id="tabs"></div><button class="s" id="refresh">Refresh</button><button class="s" id="logout">Sign out</button></div>
 <p class="mute" id="status"></p>
 
-<div class="panel"><div class="kpis" id="kpis"></div><div id="goalbox"></div></div>
+<div class="panel"><div class="kpis" id="kpis"></div></div>
 
 <div class="panel">
-<div class="row" style="justify-content:space-between"><h2 style="margin:0">Rating</h2>
+<div class="row"><h2 style="margin:0">Rating</h2><span class="sp"></span>
 <select id="range"><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="0">All</option></select></div>
-<svg id="chart" width="100%" height="240"></svg>
+<svg id="chart" width="100%" height="230"></svg>
 </div>
 
-<div class="panel"><h2 id="logTitle">Daily log</h2><div class="scroll"><table id="log"></table></div></div>
+<style>
+.gpills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.gpills button{flex:none}.gpills button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:10px 0}
+.sum div{background:var(--panel2);padding:8px 10px}.sum b{display:block;font-size:19px;color:var(--hi)}.sum span{font-size:12px;color:var(--mute)}
+.verdict{font-weight:700;font-size:15px}
+.sheet{overflow-x:auto;border:1px solid var(--line);border-radius:4px;max-height:70vh;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel2);color:var(--hi);font-weight:700;font-size:12px;z-index:1}
+td:first-child,th:first-child{text-align:left}
+tr.today td{background:light-dark(#e3f0fc,#1f2c3a)}
+tr.fut td{color:var(--mute)}
+tr.tot td{font-weight:700;background:var(--panel2);color:var(--hi)}
+td.n{padding:0;min-width:160px}td.n input{border:0;border-radius:0;background:transparent;width:100%;min-height:34px;font-size:14px;padding:4px 8px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;margin-top:8px}
+.form label{display:grid;gap:2px;font-size:12px;color:var(--mute)}
+textarea{width:100%;height:120px;font:13px monospace;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+</style>
+<div class="panel" id="goalPanel">
+<div class="row"><h2 style="margin:0">Goals</h2><span class="sp"></span><button class="s g" id="newGoal">+ New goal</button></div>
+<div class="gpills" id="gpills" style="margin-top:10px"></div>
+<div id="gform" hidden>
+<div class="form">
+<label>Time control<select id="gMode"></select></label>
+<label>Target rating<input id="gTarget" type="number" value="1900" inputmode="numeric"></label>
+<label>Start date<input id="gStart" type="date"></label>
+<label>Deadline<input id="gEnd" type="date"></label>
+<label>Start rating (blank = auto)<input id="gStartR" type="number" inputmode="numeric" placeholder="auto"></label>
+</div>
+<div class="row" style="margin-top:8px"><button class="p" id="gSave">Save goal</button><button id="gCancel">Cancel</button><span class="mute">Start can be in the past: earlier days fill in from your games.</span></div>
+</div>
+<div id="gview"></div>
+</div>
+
+<div class="panel" id="recent"><h2>Last 14 days</h2><div class="sheet"><table id="log"></table></div></div>
 
 <div class="panel">
-<h2>Goals &amp; deadlines</h2>
-<div class="row">
-<select id="gMode"></select>
-<label>Target <input id="gTarget" type="number" style="width:110px" value="1900"></label>
-<label>Start <input id="gStart" type="date"></label>
-<label>Deadline <input id="gEnd" type="date"></label>
-<button class="p" id="gAdd">Save goal</button>
-</div>
-<div id="glist"></div>
-<details class="goal"><summary class="mute">Back up / move goals to another device</summary>
-<p class="mute">Goals are saved in this browser. Copy the code, then paste it on the other device.</p>
-<div class="row"><button id="gCopy">Copy goals</button><input id="gPaste" placeholder="Paste goals code" style="flex:1"><button id="gImport">Import</button></div></details>
+<details><summary class="mute">Back up / move goals and notes to another device</summary>
+<p class="mute">Goals and notes are saved in this browser. Copy the code here, then paste and import it on the other device.</p>
+<div class="row"><button id="gCopy">Copy backup code</button><input id="gPaste" placeholder="Paste backup code" class="sp"><button id="gImport">Import</button></div></details>
 </div>
 </div>
 </div>
@@ -82,29 +111,34 @@ const $=id=>document.getElementById(id);
 const API='https://lichess.org';
 const MODES=['bullet','blitz','rapid','classical','correspondence','chess960'];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseKey=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const diff=(a,b)=>Math.round((parseKey(b)-parseKey(a))/864e5);
 const todayKey=()=>key(new Date());
 const fmtDay=k=>parseKey(k).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const fmtShort=k=>parseKey(k).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 const sign=n=>n>0?'+'+n:String(n);
+const cap=m=>m[0].toUpperCase()+m.slice(1);
+const cls=n=>n>0?'pos':n<0?'neg':'';
 
-let S={user:null,token:store.get('r19_token',null),mode:store.get('r19_mode',null),hist:{},games:[],perfs:{}};
-let goals=store.get('r19_goals',[]);
+let S={user:null,token:store.get('r19_token',null),mode:store.get('r19_mode',null),hist:{},games:[],perfs:{},goalId:store.get('r19_goal',null),editing:null};
+let goals=store.get('r19_goals',[]).map((g,i)=>({id:g.id||('g'+i+g.start),...g}));
+let notes=store.get('r19_notes',{});
+const saveGoals=()=>store.set('r19_goals',goals);
 
 // ---------- OAuth (PKCE) ----------
 const redirect=location.origin+location.pathname;
 const canOAuth=location.protocol.startsWith('http');
-if(!canOAuth)$('fileNote').textContent='Sign-in needs the page hosted on a web address (e.g. GitHub Pages). Username mode works anywhere.';
+if(!canOAuth)$('fileNote').textContent='Sign-in needs the page hosted online. Username works anywhere.';
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function startOAuth(){
   const v=b64u(crypto.getRandomValues(new Uint8Array(32))),st=b64u(crypto.getRandomValues(new Uint8Array(12)));
   const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
   sessionStorage.setItem('r19_v',v);sessionStorage.setItem('r19_s',st);
-  const q=new URLSearchParams({response_type:'code',client_id:'road-to-1900',redirect_uri:redirect,code_challenge_method:'S256',code_challenge:ch,state:st});
-  location.href=API+'/oauth?'+q;
+  location.href=API+'/oauth?'+new URLSearchParams({response_type:'code',client_id:'road-to-1900',redirect_uri:redirect,code_challenge_method:'S256',code_challenge:ch,state:st});
 }
 async function finishOAuth(){
   const p=new URLSearchParams(location.search);if(!p.get('code'))return;
@@ -116,41 +150,39 @@ async function finishOAuth(){
 
 // ---------- Data ----------
 async function loadAccount(){
-  if(S.token){const r=await fetch(API+'/api/account',{headers:{Authorization:'Bearer '+S.token}});if(r.ok){const a=await r.json();return a.username}S.token=null;store.set('r19_token',null)}
+  if(S.token){const r=await fetch(API+'/api/account',{headers:{Authorization:'Bearer '+S.token}});if(r.ok)return(await r.json()).username;S.token=null;store.set('r19_token',null)}
   return store.get('r19_user',null);
 }
 async function loadAll(){
   $('status').textContent='Loading from Lichess…';
-  const u=encodeURIComponent(S.user);
-  const auth=S.token?{Authorization:'Bearer '+S.token}:{};
-  const [h,p]=await Promise.all([fetch(`${API}/api/user/${u}/rating-history`).then(r=>r.json()),fetch(`${API}/api/user/${u}`).then(r=>r.json())]);
-  S.hist={};for(const s of h){const k=s.name.toLowerCase();S.hist[k]=s.points.map(([y,m,d,r])=>({k:key(new Date(y,m,d)),r}))}
+  const u=encodeURIComponent(S.user),auth=S.token?{Authorization:'Bearer '+S.token}:{};
+  const [h,p]=await Promise.all([fetch(`${API}/api/user/${u}/rating-history`).then(r=>r.ok?r.json():[]).catch(()=>[]),fetch(`${API}/api/user/${u}`).then(r=>r.json())]);
+  S.hist={};for(const s of h||[]){S.hist[s.name.toLowerCase()]=s.points.map(([y,m,d,r])=>({k:key(new Date(y,m,d)),r}))}
   S.perfs=p.perfs||{};
-  // games since earliest goal start or 31 days ago
-  let since=addDays(new Date(),-31);for(const g of goals){const d=addDays(parseKey(g.start),-1);if(d<since)since=d}
+  let since=addDays(new Date(),-31);for(const g of goals){const d=addDays(parseKey(g.start),-31);if(d<since)since=d}
   since.setHours(0,0,0,0);
-  const r=await fetch(`${API}/api/games/user/${u}?since=${since.getTime()}&rated=true&moves=false&max=3000`,{headers:{...auth,Accept:'application/x-ndjson'}});
-  const txt=await r.text();const id=S.user.toLowerCase();
+  const r=await fetch(`${API}/api/games/user/${u}?since=${since.getTime()}&rated=true&moves=false&max=5000`,{headers:{...auth,Accept:'application/x-ndjson'}});
+  const txt=r.ok?await r.text():'';const id=S.user.toLowerCase();
   S.games=txt.split('\n').filter(Boolean).map(l=>{const g=JSON.parse(l);const c=g.players.white.user?.id===id?'white':'black';const me=g.players[c];
     return{perf:g.perf||g.speed,t:g.lastMoveAt||g.createdAt,before:me.rating,after:me.rating+(me.ratingDiff||0),res:g.winner?(g.winner===c?'W':'L'):'D'}}).sort((a,b)=>a.t-b.t);
   // Lichess sometimes returns an empty rating history: rebuild it from games
-  for(const m of MODES){if(S.hist[m]&&S.hist[m].length)continue;const by={};for(const g of S.games)if(g.perf===m)by[key(new Date(g.t))]=g.after;
+  for(const m of MODES){if(S.hist[m]?.length)continue;const by={};for(const g of S.games)if(g.perf===m)by[key(new Date(g.t))]=g.after;
     const pts=Object.keys(by).sort().map(k=>({k,r:by[k]}));if(pts.length)S.hist[m]=pts}
-  $('status').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · auto-refreshes every 5 min';
+  $('status').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · auto-refreshes every 5 min';
 }
+function ratingAt(mode,k){let r=null;for(const p of S.hist[mode]||[]){if(p.k<=k)r=p.r;else break}return r}
 
-// rating at end of a given day (from history, carried forward)
-function ratingAt(mode,k){const h=S.hist[mode]||[];let r=null;for(const p of h){if(p.k<=k)r=p.r;else break}return r}
-
-function dayRows(mode,startK,endK){
-  const gs=S.games.filter(g=>g.perf===mode),rows=[];
-  let prev=ratingAt(mode,key(addDays(parseKey(startK),-1)));
+// Daily rows for a mode between two dates; future days get blanks
+function dayRows(mode,startK,endK,startOverride){
+  const gs=S.games.filter(g=>g.perf===mode),tk=todayKey(),rows=[];
+  let prev=startOverride??ratingAt(mode,key(addDays(parseKey(startK),-1)));
   if(prev==null){const f=gs.find(g=>key(new Date(g.t))>=startK);prev=f?f.before:(S.perfs[mode]?.rating??null)}
-  const start=prev;const tk=todayKey();
+  const start=prev;
   for(let d=parseKey(startK);key(d)<=endK;d=addDays(d,1)){
-    const k=key(d);if(k>tk)break;
+    const k=key(d);
+    if(k>tk){rows.push({k,fut:true});continue}
     const dg=gs.filter(g=>key(new Date(g.t))===k);
-    const end=dg.length?dg[dg.length-1].after:(ratingAt(mode,k)??prev);
+    const end=dg.length?dg.at(-1).after:(ratingAt(mode,k)??prev);
     rows.push({k,n:dg.length,w:dg.filter(g=>g.res==='W').length,dr:dg.filter(g=>g.res==='D').length,l:dg.filter(g=>g.res==='L').length,end,gain:end!=null&&prev!=null?end-prev:0});
     prev=end;
   }
@@ -158,64 +190,111 @@ function dayRows(mode,startK,endK){
 }
 
 // ---------- Render ----------
-function modesAvailable(){return MODES.filter(m=>(S.perfs[m]?.games>0)||(S.hist[m]&&S.hist[m].length)||goals.some(g=>g.mode===m))}
+function modesAvailable(){return MODES.filter(m=>(S.perfs[m]?.games>0)||S.hist[m]?.length||goals.some(g=>g.mode===m))}
 function render(){
-  const ms=modesAvailable();if(!ms.includes(S.mode))S.mode=ms.slice().sort((a,b)=>(S.perfs[b]?.games||0)-(S.perfs[a]?.games||0))[0]||'rapid';
-  $('tabs').innerHTML=ms.map(m=>`<button data-m="${m}" class="${m===S.mode?'on':''}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('');
-  $('gMode').innerHTML=MODES.map(m=>`<option ${m===S.mode?'selected':''}>${m}</option>`).join('');
-  const m=S.mode,pf=S.perfs[m]||{},h=S.hist[m]||[];
-  const cur=pf.rating??(h.at(-1)?.r)??'–',peak=h.length?Math.max(...h.map(p=>p.r)):'–';
-  const tk=todayKey(),tg=S.games.filter(g=>g.perf===m&&key(new Date(g.t))===tk);
-  const todayGain=tg.length?tg.at(-1).after-tg[0].before:0;
-  $('kpis').innerHTML=[[cur,'Current '+m],[tg.length,'Games today'],[`<span class="${todayGain>=0?'pos':'neg'}">${sign(todayGain)}</span>`,'Elo today'],[peak,'Peak'],[pf.games??'–','Rated games total']]
-    .map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
-  const g=goals.find(x=>x.mode===m&&x.end>=tk)||goals.filter(x=>x.mode===m).at(-1);
-  let rows,start,title;
-  if(g){({rows,start}=dayRows(m,g.start,g.end));title=`Daily log · ${esc(g.start)} → ${esc(g.end)}`}
-  else{const s=key(addDays(new Date(),-13));({rows,start}=dayRows(m,s,tk));title='Daily log · last 14 days'}
-  $('logTitle').innerHTML=title;
-  // goal box
-  if(g&&start!=null){
-    const days=Math.round((parseKey(g.end)-parseKey(g.start))/864e5)+1;
-    const done=Math.min(days,Math.max(0,Math.round((parseKey(tk)-parseKey(g.start))/864e5)+1));
-    const now=typeof cur==='number'?cur:start;const need=g.target-now;const left=Math.max(1,days-done+ (tk<=g.end?1:0) - 1 || 1);
-    const pace=Math.round(start+(g.target-start)*done/days);
-    const pct=Math.max(0,Math.min(100,(now-start)/(g.target-start)*100));
-    $('goalbox').innerHTML=`<div class="goal"><div class="row" style="justify-content:space-between"><b>${esc(m)} goal: ${start} → ${g.target} by ${fmtDay(g.end)}</b>
-      <span class="${now>=pace?'pos':'neg'}">${now>=g.target?'Goal reached':now>=pace?'On pace ('+sign(now-pace)+')':'Behind pace ('+sign(now-pace)+')'}</span></div>
-      <div class="bar" style="margin:8px 0"><i style="width:${pct}%"></i></div>
-      <div class="mute">${need>0?need+' Elo still needed':'Done'} · ${tk>g.end?'deadline passed':(days-done+1)+' days left incl. today'} · today's target ${pace} · needs ~${need>0?Math.ceil(need/Math.max(1,days-done+1)):0}/day</div></div>`;
-  }else $('goalbox').innerHTML=`<div class="goal mute">No goal for ${esc(m)} yet — set one below.</div>`;
-  // log
-  const tgtFor=k=>g?Math.round(start+(g.target-start)*((parseKey(k)-parseKey(g.start))/864e5+1)/(Math.round((parseKey(g.end)-parseKey(g.start))/864e5)+1)):null;
-  $('log').innerHTML=`<tr><th>Date</th><th>Games</th><th>W/D/L</th><th>Elo end of day</th><th>Gained</th>${g?'<th>Target</th><th>Vs target</th>':''}</tr>`+
-    rows.slice().reverse().map(r=>{const t=tgtFor(r.k);return`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w+'/'+r.dr+'/'+r.l:'–'}</td><td>${r.end??'–'}</td><td class="${r.gain>0?'pos':r.gain<0?'neg':''}">${r.gain?sign(r.gain):'0'}</td>${g?`<td>${t}</td><td class="${r.end-t>=0?'pos':'neg'}">${r.end!=null?sign(r.end-t):'–'}</td>`:''}</tr>`}).join('')+
-    (rows.length?`<tr><td><b>Total</b></td><td><b>${rows.reduce((a,r)=>a+r.n,0)}</b></td><td>${['w','dr','l'].map(x=>rows.reduce((a,r)=>a+r[x],0)).join('/')}</td><td></td><td><b>${sign(rows.reduce((a,r)=>a+r.gain,0))}</b></td>${g?'<td></td><td></td>':''}</tr>`:'');
-  // goals list
-  $('glist').innerHTML=goals.map((x,i)=>`<div class="goal row" style="justify-content:space-between"><span><b>${esc(x.mode)}</b> → ${esc(x.target)} · ${esc(x.start)} to ${esc(x.end)}</span><button data-del="${i}">Delete</button></div>`).join('')||'<p class="mute">No goals yet.</p>';
-  drawChart(g,start);
+  const ms=modesAvailable();
+  if(!ms.includes(S.mode))S.mode=ms.slice().sort((a,b)=>(S.perfs[b]?.games||0)-(S.perfs[a]?.games||0))[0]||'rapid';
+  $('tabs').innerHTML=ms.map(m=>`<button data-m="${m}" class="${m===S.mode?'on':''}">${cap(m)} <span class="mute">${esc(S.perfs[m]?.rating??'')}</span></button>`).join('');
+  renderKpis();renderGoals();renderRecent();drawChart();
 }
-const ro=new ResizeObserver(()=>{if(S.user)drawChart(...lastChart)});ro.observe($('chart'));
-let lastChart=[null,null];
-function drawChart(g,start){
-  lastChart=[g,start];
-  const svg=$('chart'),W=svg.clientWidth||600,H=240,P={l:40,r:10,t:10,b:22};
+function renderKpis(){
+  const m=S.mode,pf=S.perfs[m]||{},tk=todayKey();
+  const tg=S.games.filter(g=>g.perf===m&&key(new Date(g.t))===tk),todayGain=tg.length?tg.at(-1).after-tg[0].before:0;
+  const g30=S.games.filter(g=>g.perf===m&&g.t>=+addDays(new Date(),-30));
+  const wr=g30.length?Math.round(g30.filter(g=>g.res==='W').length/g30.length*100)+'%':'–';
+  const peak=S.hist[m]?.length?Math.max(...S.hist[m].map(p=>p.r)):'–';
+  $('kpis').innerHTML=[[esc(pf.rating??'–'),'Current '+m],[tg.length,'Games today'],[`<span class="${cls(todayGain)}">${sign(todayGain)}</span>`,'Elo today'],
+    [g30.length,'Games, 30 days'],[wr,'Win rate, 30 days'],[peak,'Peak'],[esc(pf.games??'–'),'Rated games total']]
+    .map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+}
+function currentGoal(){const gs=goals.filter(g=>g.mode===S.mode);return gs.find(g=>g.id===S.goalId)||gs.find(g=>g.end>=todayKey())||gs.at(-1)}
+function renderGoals(){
+  const gs=goals.filter(g=>g.mode===S.mode),g=currentGoal();
+  $('gMode').innerHTML=MODES.map(m=>`<option value="${m}" ${m===S.mode?'selected':''}>${cap(m)}</option>`).join('');
+  $('gpills').innerHTML=gs.map(x=>`<button class="s ${g&&x.id===g.id?'on':''}" data-g="${esc(x.id)}">${esc(x.target)} by ${fmtShort(x.end)}</button>`).join('');
+  if(!g){$('gview').innerHTML=`<p class="mute">No ${esc(S.mode)} goal yet. Tap “+ New goal”.</p>`;return}
+  const tk=todayKey(),{rows,start}=dayRows(g.mode,g.start,g.end,g.startR);
+  const total=diff(g.start,g.end)+1,tgt=k=>Math.round(start+(g.target-start)*(diff(g.start,k)+1)/total);
+  const past=rows.filter(r=>!r.fut),now=past.at(-1)?.end??start;
+  const elapsed=Math.max(1,Math.min(total,diff(g.start,tk)+1));
+  const daysLeft=tk>g.end?0:tk<g.start?total:diff(tk,g.end)+1;
+  const need=g.target-now,pace=tk<g.start?start:tgt(tk>g.end?g.end:tk);
+  const rate=(now-start)/elapsed,proj=Math.round(now+rate*Math.max(0,daysLeft-1));
+  const sumN=k=>past.reduce((a,r)=>a+r[k],0),games=sumN('n');
+  const best=past.reduce((b,r)=>r.n&&r.gain>(b?.gain??-1e9)?r:b,null);
+  const pct=Math.max(0,Math.min(100,(now-start)/((g.target-start)||1)*100));
+  const verdict=now>=g.target?['pos','Goal reached']:tk>g.end?['neg','Deadline passed']:now>=pace?['pos','On pace '+sign(now-pace)]:['neg','Behind pace '+sign(now-pace)];
+  const nt=notes[g.id]||{};
+  $('gview').innerHTML=`
+  <div class="row" style="margin-top:10px"><b style="color:var(--hi)">${cap(g.mode)}: ${start??'?'} → ${esc(g.target)}</b><span class="mute">${fmtShort(g.start)} – ${fmtShort(g.end)}</span><span class="sp"></span><span class="verdict ${verdict[0]}">${verdict[1]}</span></div>
+  <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
+  <div class="sum">
+   ${[[now,'Current'],[need>0?need:0,'Still needed'],[daysLeft,'Days left'],[need>0&&daysLeft?'+'+Math.ceil(need/daysLeft):'–','Needed per day'],[pace,"Today's target"],
+     [`<span class="${proj>=g.target?'pos':'neg'}">${proj}</span>`,'Projected finish'],[games,'Games played'],[`${sumN('w')}/${sumN('dr')}/${sumN('l')}`,'W / D / L'],
+     [games?Math.round(sumN('w')/games*100)+'%':'–','Win rate'],[best?sign(best.gain):'–',best?'Best day ('+fmtShort(best.k)+')':'Best day']]
+     .map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('')}
+  </div>
+  <div class="sheet"><table>
+   <tr><th>Date</th><th>Games</th><th>W</th><th>D</th><th>L</th><th>Elo end of day</th><th>Gained</th><th>Target</th><th>Vs target</th><th>Notes</th></tr>
+   ${rows.map(r=>{const t=tgt(r.k);return r.fut
+     ?`<tr class="fut"><td>${fmtDay(r.k)}</td><td></td><td></td><td></td><td></td><td></td><td></td><td>${t}</td><td></td><td class="n"><input class="note" data-k="${r.k}" value="${esc(nt[r.k])}"></td></tr>`
+     :`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w:''}</td><td>${r.n?r.dr:''}</td><td>${r.n?r.l:''}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td><td>${t}</td><td class="${r.end!=null?cls(r.end-t||0.1):''}">${r.end!=null?sign(r.end-t):''}</td><td class="n"><input class="note" data-k="${r.k}" value="${esc(nt[r.k])}" placeholder="…"></td></tr>`}).join('')}
+   <tr class="tot"><td>Total</td><td>${games}</td><td>${sumN('w')}</td><td>${sumN('dr')}</td><td>${sumN('l')}</td><td>${now}</td><td class="${cls(now-start)}">${sign(now-start)}</td><td>${esc(g.target)}</td><td class="${cls(now-g.target)}">${sign(now-g.target)}</td><td></td></tr>
+  </table></div>
+  <div class="row" style="margin-top:10px"><button class="s" id="gCsv">Copy as spreadsheet (CSV)</button><button class="s" id="gEdit">Edit goal</button><button class="s" id="gDel">Delete goal</button></div>
+  <textarea id="csvOut" hidden readonly></textarea>`;
+  $('gCsv').onclick=()=>{const csv=[['Date','Games','W','D','L','Elo end of day','Gained','Target','Vs target','Notes'],
+      ...rows.map(r=>{const t=tgt(r.k);return r.fut?[r.k,'','','','','','',t,'',nt[r.k]||'']:[r.k,r.n,r.w,r.dr,r.l,r.end??'',r.gain,t,r.end!=null?r.end-t:'',nt[r.k]||'']})]
+      .map(a=>a.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
+    navigator.clipboard.writeText(csv).then(()=>{$('gCsv').textContent='Copied — paste into Excel or Sheets'},()=>{const o=$('csvOut');o.hidden=false;o.value=csv;o.select()})};
+  $('gEdit').onclick=()=>openForm(g);
+  $('gDel').onclick=()=>{if($('gDel').dataset.sure){goals=goals.filter(x=>x.id!==g.id);saveGoals();render()}else{$('gDel').dataset.sure=1;$('gDel').textContent='Tap again to delete';$('gDel').classList.add('neg')}};
+}
+function renderRecent(){
+  const m=S.mode,tk=todayKey(),{rows}=dayRows(m,key(addDays(new Date(),-13)),tk);
+  $('log').innerHTML=`<tr><th>Date</th><th>Games</th><th>W/D/L</th><th>Elo end of day</th><th>Gained</th></tr>`+
+    rows.slice().reverse().map(r=>`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w+'/'+r.dr+'/'+r.l:'–'}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td></tr>`).join('')+
+    `<tr class="tot"><td>Total</td><td>${rows.reduce((a,r)=>a+r.n,0)}</td><td>${['w','dr','l'].map(x=>rows.reduce((a,r)=>a+r[x],0)).join('/')}</td><td></td><td>${sign(rows.reduce((a,r)=>a+r.gain,0))}</td></tr>`;
+}
+function drawChart(){
+  const svg=$('chart'),W=svg.clientWidth||600,H=230,P={l:40,r:12,t:12,b:22},g=currentGoal();
   let pts=(S.hist[S.mode]||[]).map(p=>({t:+parseKey(p.k),r:p.r}));
   const days=+$('range').value;if(days)pts=pts.filter(p=>p.t>=+addDays(new Date(),-days));
   if(!pts.length){svg.innerHTML=`<text x="10" y="20">No rated games in this range.</text>`;return}
-  let x0=pts[0].t,x1=Math.max(pts.at(-1).t,Date.now());
-  const gl=g&&start!=null?[{t:+parseKey(g.start)-864e5,r:start},{t:+parseKey(g.end),r:g.target}]:[];
-  if(gl.length){x1=Math.max(x1,gl[1].t);if(!days)x0=Math.min(x0,gl[0].t)}
-  const rs=pts.map(p=>p.r).concat(gl.map(p=>p.r));let y0=Math.min(...rs)-15,y1=Math.max(...rs)+15;
+  let gl=[];if(g){const{start}=dayRows(g.mode,g.start,g.end,g.startR);if(start!=null)gl=[{t:+parseKey(g.start)-864e5,r:start},{t:+parseKey(g.end),r:+g.target}]}
+  let x0=pts[0].t,x1=Math.max(pts.at(-1).t,Date.now());if(gl.length){x1=Math.max(x1,gl[1].t);x0=Math.min(x0,Math.max(gl[0].t,days?+addDays(new Date(),-days):-Infinity))}
+  const rs=pts.map(p=>p.r).concat(gl.map(p=>p.r)),y0=Math.min(...rs)-15,y1=Math.max(...rs)+15;
   const X=t=>P.l+(t-x0)/(x1-x0||1)*(W-P.l-P.r),Y=r=>P.t+(y1-r)/(y1-y0)*(H-P.t-P.b);
   const step=Math.max(10,Math.round((y1-y0)/4/10)*10);let grid='';
   for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step)grid+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="4" y="${Y(v)+4}">${v}</text>`;
   const path=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.r).toFixed(1)).join('');
-  const goalLine=gl.length?`<line x1="${X(Math.max(x0,gl[0].t))}" y1="${Y(gl[0].r+(gl[1].r-gl[0].r)*Math.max(0,(x0-gl[0].t)/(gl[1].t-gl[0].t)))}" x2="${X(gl[1].t)}" y2="${Y(gl[1].r)}" stroke="var(--good)" stroke-width="2" stroke-dasharray="6 5"/><text x="${X(gl[1].t)-60}" y="${Y(gl[1].r)-6}">goal ${gl[1].r}</text>`:'';
+  const area=path+`L${X(pts.at(-1).t).toFixed(1)} ${H-P.b}L${X(pts[0].t).toFixed(1)} ${H-P.b}Z`;
+  let goalLine='';if(gl.length){const a=gl[0].t<x0?{t:x0,r:gl[0].r+(gl[1].r-gl[0].r)*(x0-gl[0].t)/(gl[1].t-gl[0].t)}:gl[0];
+    goalLine=`<line x1="${X(a.t)}" y1="${Y(a.r)}" x2="${X(gl[1].t)}" y2="${Y(gl[1].r)}" stroke="var(--green)" stroke-width="2" stroke-dasharray="6 5"/><text x="${X(gl[1].t)-58}" y="${Y(gl[1].r)-6}">goal ${gl[1].r}</text>`}
   const f=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
-  svg.innerHTML=grid+goalLine+`<path d="${path}" fill="none" stroke="var(--acc)" stroke-width="2.5"/><circle cx="${X(pts.at(-1).t)}" cy="${Y(pts.at(-1).r)}" r="4" fill="var(--acc)"/>
-    <text x="${P.l}" y="${H-4}">${f(x0)}</text><text x="${W-P.r-50}" y="${H-4}">${f(x1)}</text>`;
+  svg.innerHTML=grid+`<path d="${area}" fill="var(--blue)" opacity=".12"/>`+goalLine+`<path d="${path}" fill="none" stroke="var(--blue)" stroke-width="2.5"/><circle cx="${X(pts.at(-1).t)}" cy="${Y(pts.at(-1).r)}" r="4" fill="var(--blue)"/>
+    <text x="${P.l}" y="${H-4}">${f(x0)}</text><text x="${W-P.r-46}" y="${H-4}">${f(x1)}</text>`;
 }
+const ro=new ResizeObserver(()=>{if(S.user)drawChart()});ro.observe($('chart'));
+
+// ---------- Goal form ----------
+function openForm(g){
+  S.editing=g?g.id:null;$('gform').hidden=false;
+  $('gMode').value=g?.mode||S.mode;$('gTarget').value=g?.target||1900;
+  $('gStart').value=g?.start||todayKey();$('gEnd').value=g?.end||(new Date().getFullYear()+'-12-31');$('gStartR').value=g?.startR??'';
+  $('gform').scrollIntoView({block:'nearest'});
+}
+$('newGoal').onclick=()=>openForm(null);
+$('gCancel').onclick=()=>{$('gform').hidden=true};
+$('gSave').onclick=async()=>{
+  const g={id:S.editing||('g'+Date.now().toString(36)),mode:$('gMode').value,target:+$('gTarget').value,start:$('gStart').value,end:$('gEnd').value};
+  if($('gStartR').value)g.startR=+$('gStartR').value;
+  if(!g.target||!g.start||!g.end||g.end<g.start){$('gSave').textContent='Check the dates';return}
+  goals=goals.filter(x=>x.id!==g.id);goals.push(g);saveGoals();S.mode=g.mode;S.goalId=g.id;store.set('r19_goal',g.id);store.set('r19_mode',g.mode);
+  $('gform').hidden=true;$('gSave').textContent='Save goal';await loadAll().catch(()=>{});render();
+};
+$('gpills').onclick=e=>{const b=e.target.closest('[data-g]');if(b){S.goalId=b.dataset.g;store.set('r19_goal',S.goalId);renderGoals();drawChart()}};
+$('gview').addEventListener('input',e=>{const i=e.target;if(!i.classList.contains('note'))return;const g=currentGoal();(notes[g.id]??={})[i.dataset.k]=i.value;store.set('r19_notes',notes)});
 
 // ---------- Events ----------
 async function boot(){
@@ -223,8 +302,8 @@ async function boot(){
   S.user=await loadAccount().catch(()=>store.get('r19_user',null));
   if(!S.user)return;
   store.set('r19_user',S.user);
-  $('who').textContent='Signed in as '+S.user+(S.token?' (Lichess account)':' (username)');
-  $('login').classList.add('hide');$('app').classList.remove('hide');
+  $('who').textContent=S.user+(S.token?' · signed in with Lichess':'');
+  $('login').hidden=true;$('app').hidden=false;
   try{await loadAll()}catch(e){$('status').textContent='Could not reach Lichess: '+e.message}
   render();
 }
@@ -232,18 +311,13 @@ $('oauth').onclick=()=>canOAuth?startOAuth():($('fileNote').textContent='Sign-in
 $('ubtn').onclick=()=>{const u=$('uname').value.trim();if(!u)return;store.set('r19_user',u);boot()};
 $('uname').onkeydown=e=>{if(e.key==='Enter')$('ubtn').click()};
 $('refresh').onclick=async()=>{await loadAll().catch(e=>$('status').textContent='Error: '+e.message);render()};
-$('logout').onclick=async()=>{if(S.token)fetch(API+'/api/token',{method:'DELETE',headers:{Authorization:'Bearer '+S.token}}).catch(()=>{});
-  S.token=null;S.user=null;store.set('r19_token',null);store.set('r19_user',null);$('app').classList.add('hide');$('login').classList.remove('hide');$('who').textContent='Not signed in.'};
-$('tabs').onclick=e=>{const m=e.target.dataset.m;if(m){S.mode=m;store.set('r19_mode',m);render()}};
-$('range').onchange=()=>drawChart(...lastChart);
-$('gStart').value=todayKey();$('gEnd').value=new Date().getFullYear()+'-12-31';
-$('gAdd').onclick=async()=>{const g={mode:$('gMode').value,target:+$('gTarget').value,start:$('gStart').value,end:$('gEnd').value};
-  if(!g.target||!g.start||!g.end||g.end<g.start)return;goals=goals.filter(x=>!(x.mode===g.mode&&x.start===g.start));goals.push(g);store.set('r19_goals',goals);S.mode=g.mode;
-  await loadAll().catch(()=>{});render()};
-$('glist').onclick=e=>{const i=e.target.dataset.del;if(i!=null){goals.splice(+i,1);store.set('r19_goals',goals);render()}};
-$('gCopy').onclick=()=>navigator.clipboard.writeText(btoa(JSON.stringify(goals))).then(()=>$('gCopy').textContent='Copied',()=>{$('gPaste').value=btoa(JSON.stringify(goals))});
-$('gImport').onclick=()=>{try{goals=JSON.parse(atob($('gPaste').value.trim()));store.set('r19_goals',goals);render()}catch(e){$('gPaste').value='Invalid code'}};
-setInterval(()=>{if(S.user&&document.visibilityState==='visible')$('refresh').click()},300000);
+$('logout').onclick=()=>{if(S.token)fetch(API+'/api/token',{method:'DELETE',headers:{Authorization:'Bearer '+S.token}}).catch(()=>{});
+  S.token=null;S.user=null;store.set('r19_token',null);store.set('r19_user',null);$('app').hidden=true;$('login').hidden=false;$('who').textContent='Not signed in.'};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){S.mode=b.dataset.m;store.set('r19_mode',S.mode);render()}};
+$('range').onchange=drawChart;
+$('gCopy').onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify({goals,notes}))));navigator.clipboard.writeText(code).then(()=>$('gCopy').textContent='Copied',()=>{$('gPaste').value=code})};
+$('gImport').onclick=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('gPaste').value.trim()))));goals=Array.isArray(d)?d:d.goals||[];notes=d.notes||notes;saveGoals();store.set('r19_notes',notes);render();$('gPaste').value='Imported'}catch(e){$('gPaste').value='Invalid code'}};
+setInterval(()=>{if(S.user&&document.visibilityState==='visible'&&!document.activeElement?.classList.contains('note'))$('refresh').click()},300000);
 boot();
 }
 </script>
