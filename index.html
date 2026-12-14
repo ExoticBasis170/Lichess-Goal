@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Road to 1900</title>
+<title>Lichess Goals</title>
 <meta name="claude:search" content="A Lichess rating tracker. Sign in with Lichess or enter a username to see ratings per time control, a rating chart, and goal spreadsheets with daily targets, games, wins and losses filled in automatically. Styled in Lichess's dark grey, blue and green.">
 <meta name="theme-color" content="#161512">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +23,7 @@ button.s{min-height:34px;padding:4px 10px;font-size:14px}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{flex:1}
 .mute{color:var(--mute);font-size:13px}
-.tabs{display:flex;gap:0;overflow-x:auto;border-bottom:2px solid var(--line)}
+.tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--line)}
 .tabs button{flex:none;border:0;border-radius:0;background:none;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px;padding:8px 14px}
 .tabs button.on{color:var(--hi);border-bottom-color:var(--gold)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
@@ -36,7 +36,7 @@ svg text{fill:var(--mute);font-size:11px}
 </head>
 <body>
 <div class="wrap">
-<div class="row"><h1>Road to 1900</h1></div>
+<h1 id="title">Lichess Goals</h1>
 <p class="mute" id="who">Not signed in.</p>
 
 <style>
@@ -50,8 +50,8 @@ svg text{fill:var(--mute);font-size:11px}
 </div>
 
 <div id="app" hidden>
-<div class="row"><div class="tabs sp" id="tabs"></div><button class="s" id="refresh">Refresh</button><button class="s" id="logout">Sign out</button></div>
-<p class="mute" id="status"></p>
+<div class="row"><p class="mute sp" id="status" style="margin:0"></p><button class="s" id="refresh">Refresh</button><button class="s" id="logout">Sign out</button></div>
+<div class="tabs" id="tabs" style="margin-top:8px"></div>
 
 <div class="panel"><div class="kpis" id="kpis"></div></div>
 
@@ -97,8 +97,8 @@ textarea{width:100%;height:120px;font:13px monospace;background:var(--panel2);co
 <div class="panel" id="recent"><h2>Last 14 days</h2><div class="sheet"><table id="log"></table></div></div>
 
 <div class="panel">
-<details><summary class="mute">Back up / move goals and notes to another device</summary>
-<p class="mute">Goals and notes are saved in this browser. Copy the code here, then paste and import it on the other device.</p>
+<details><summary class="mute">Back up / move goals to another device</summary>
+<p class="mute">Goals are saved in this browser. Copy the code here, then paste and import it on the other device.</p>
 <div class="row"><button id="gCopy">Copy backup code</button><input id="gPaste" placeholder="Paste backup code" class="sp"><button id="gImport">Import</button></div></details>
 </div>
 </div>
@@ -211,6 +211,7 @@ function renderGoals(){
   const gs=goals.filter(g=>g.mode===S.mode),g=currentGoal();
   $('gMode').innerHTML=MODES.map(m=>`<option value="${m}" ${m===S.mode?'selected':''}>${cap(m)}</option>`).join('');
   $('gpills').innerHTML=gs.map(x=>`<button class="s ${g&&x.id===g.id?'on':''}" data-g="${esc(x.id)}">${esc(x.target)} by ${fmtShort(x.end)}</button>`).join('');
+  const T=g?'Road to '+g.target:'Lichess Goals';$('title').textContent=T;document.title=T;
   if(!g){$('gview').innerHTML=`<p class="mute">No ${esc(S.mode)} goal yet. Tap “+ New goal”.</p>`;return}
   const tk=todayKey(),{rows,start}=dayRows(g.mode,g.start,g.end,g.startR);
   const total=diff(g.start,g.end)+1,tgt=k=>Math.round(start+(g.target-start)*(diff(g.start,k)+1)/total);
