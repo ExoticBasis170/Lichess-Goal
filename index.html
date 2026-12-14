@@ -21,7 +21,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mute{color:var(--mute);font-size:14px}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tabs button{flex:none}.tabs button.on{background:var(--ink);color:var(--bg)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.kpi b{display:block;font-size:30px;line-height:1.1}.kpi span{font-size:13px;color:var(--mute)}
+.kpi b{display:block;font-size:30px;line-height:1.1}.kpi>span{font-size:13px;color:var(--mute)}
 .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:600}
@@ -91,7 +91,7 @@ const todayKey=()=>key(new Date());
 const fmtDay=k=>parseKey(k).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 const sign=n=>n>0?'+'+n:String(n);
 
-let S={user:null,token:store.get('r19_token',null),mode:store.get('r19_mode','blitz'),hist:{},games:[],perfs:{}};
+let S={user:null,token:store.get('r19_token',null),mode:store.get('r19_mode',null),hist:{},games:[],perfs:{}};
 let goals=store.get('r19_goals',[]);
 
 // ---------- OAuth (PKCE) ----------
@@ -133,6 +133,9 @@ async function loadAll(){
   const txt=await r.text();const id=S.user.toLowerCase();
   S.games=txt.split('\n').filter(Boolean).map(l=>{const g=JSON.parse(l);const c=g.players.white.user?.id===id?'white':'black';const me=g.players[c];
     return{perf:g.perf||g.speed,t:g.lastMoveAt||g.createdAt,before:me.rating,after:me.rating+(me.ratingDiff||0),res:g.winner?(g.winner===c?'W':'L'):'D'}}).sort((a,b)=>a.t-b.t);
+  // Lichess sometimes returns an empty rating history: rebuild it from games
+  for(const m of MODES){if(S.hist[m]&&S.hist[m].length)continue;const by={};for(const g of S.games)if(g.perf===m)by[key(new Date(g.t))]=g.after;
+    const pts=Object.keys(by).sort().map(k=>({k,r:by[k]}));if(pts.length)S.hist[m]=pts}
   $('status').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · auto-refreshes every 5 min';
 }
 
@@ -155,9 +158,9 @@ function dayRows(mode,startK,endK){
 }
 
 // ---------- Render ----------
-function modesAvailable(){return MODES.filter(m=>(S.hist[m]&&S.hist[m].length)||goals.some(g=>g.mode===m))}
+function modesAvailable(){return MODES.filter(m=>(S.perfs[m]?.games>0)||(S.hist[m]&&S.hist[m].length)||goals.some(g=>g.mode===m))}
 function render(){
-  const ms=modesAvailable();if(!ms.includes(S.mode))S.mode=ms[0]||'blitz';
+  const ms=modesAvailable();if(!ms.includes(S.mode))S.mode=ms.slice().sort((a,b)=>(S.perfs[b]?.games||0)-(S.perfs[a]?.games||0))[0]||'rapid';
   $('tabs').innerHTML=ms.map(m=>`<button data-m="${m}" class="${m===S.mode?'on':''}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('');
   $('gMode').innerHTML=MODES.map(m=>`<option ${m===S.mode?'selected':''}>${m}</option>`).join('');
   const m=S.mode,pf=S.perfs[m]||{},h=S.hist[m]||[];
