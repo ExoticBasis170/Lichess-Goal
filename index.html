@@ -234,7 +234,7 @@ function renderGoals(){
      .map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('')}
   </div>
   <div class="sheet"><table>
-   <tr><th>Date</th><th>Games</th><th>W</th><th>D</th><th>L</th><th>Elo end of day</th><th>Gained</th><th>Target</th><th>Vs target</th></tr>
+   <tr><th>Date</th><th>Games</th><th>W</th><th>D</th><th>L</th><th>Elo</th><th>Gained</th><th>Target</th><th>Diff</th></tr>
    ${rows.map(r=>{const t=tgt(r.k);return r.fut
      ?`<tr class="fut"><td>${fmtDay(r.k)}</td><td></td><td></td><td></td><td></td><td></td><td></td><td>${t}</td><td></td></tr>`
      :`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w:''}</td><td>${r.n?r.dr:''}</td><td>${r.n?r.l:''}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td><td>${t}</td><td class="${r.end!=null?cls(r.end-t||0.1):''}">${r.end!=null?sign(r.end-t):''}</td></tr>`}).join('')}
@@ -246,7 +246,7 @@ function renderGoals(){
 }
 function renderRecent(){
   const m=S.mode,tk=todayKey(),{rows}=dayRows(m,key(addDays(new Date(),-13)),tk);
-  $('log').innerHTML=`<tr><th>Date</th><th>Games</th><th>W/D/L</th><th>Elo end of day</th><th>Gained</th></tr>`+
+  $('log').innerHTML=`<tr><th>Date</th><th>Games</th><th>W/D/L</th><th>Elo</th><th>Gained</th></tr>`+
     rows.slice().reverse().map(r=>`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w+'/'+r.dr+'/'+r.l:'–'}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td></tr>`).join('')+
     `<tr class="tot"><td>Total</td><td>${rows.reduce((a,r)=>a+r.n,0)}</td><td>${['w','dr','l'].map(x=>rows.reduce((a,r)=>a+r[x],0)).join('/')}</td><td></td><td>${sign(rows.reduce((a,r)=>a+r.gain,0))}</td></tr>`;
 }
