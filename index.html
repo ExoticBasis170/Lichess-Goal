@@ -55,16 +55,24 @@ svg text{fill:var(--mute);font-size:11px}
 
 <div class="panel"><div class="kpis" id="kpis"></div></div>
 
-<div class="panel">
-<div class="row"><h2 style="margin:0">Rating</h2><span class="sp"></span>
-<select id="range"><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="0">All</option></select></div>
+<div class="panel"><details class="sec" data-o="chart" open><summary><h2>Rating chart</h2></summary>
+<div class="row" style="justify-content:flex-end"><select id="range"><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="0">All</option></select></div>
 <svg id="chart" width="100%" height="230"></svg>
-</div>
+</details></div>
 
 <style>
-.gpills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.gpills button{flex:none}.gpills button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:40px}details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 6px 4px auto;flex:none}
+details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+details.sec>summary h2{margin:0}
+.gcard{border:1px solid var(--line);border-radius:6px;margin-top:10px;background:var(--panel2)}
+.gcard>summary{padding:10px 12px;flex-wrap:wrap}.gcard>summary .t{color:var(--hi);font-weight:700}
+.gbody{padding:0 12px 12px}
+.gcard .bar{flex-basis:100%;order:9}
+.sub{border-top:1px solid var(--line);margin-top:10px}.sub>summary{font-size:14px;color:var(--hi);font-weight:500}
+.done{opacity:.75}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:10px 0}
-.sum div{background:var(--panel2);padding:8px 10px}.sum b{display:block;font-size:19px;color:var(--hi)}.sum div>span{font-size:12px;color:var(--mute)}
+.sum div{background:var(--panel);padding:8px 10px}.sum b{display:block;font-size:19px;color:var(--hi)}.sum div>span{font-size:12px;color:var(--mute)}
 .verdict{font-weight:700;font-size:15px}
 .sheet{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
@@ -80,7 +88,6 @@ textarea{width:100%;height:120px;font:13px monospace;background:var(--panel2);co
 </style>
 <div class="panel" id="goalPanel">
 <div class="row"><h2 style="margin:0">Goals</h2><span class="sp"></span><button class="s g" id="newGoal">+ New goal</button></div>
-<div class="gpills" id="gpills" style="margin-top:10px"></div>
 <div id="gform" hidden>
 <div class="form">
 <label>Time control<select id="gMode"></select></label>
@@ -94,7 +101,7 @@ textarea{width:100%;height:120px;font:13px monospace;background:var(--panel2);co
 <div id="gview"></div>
 </div>
 
-<div class="panel" id="recent"><h2>Last 14 days</h2><div class="sheet"><table id="log"></table></div></div>
+<div class="panel" id="recent"><details class="sec" data-o="recent"><summary><h2>Last 14 days</h2></summary><div class="sheet"><table id="log"></table></div></details></div>
 
 <div class="panel">
 <details><summary class="mute">Back up / move goals to another device</summary>
@@ -202,51 +209,56 @@ function renderKpis(){
   const g30=S.games.filter(g=>g.perf===m&&g.t>=+addDays(new Date(),-30));
   const wr=g30.length?Math.round(g30.filter(g=>g.res==='W').length/g30.length*100)+'%':'–';
   const peak=S.hist[m]?.length?Math.max(...S.hist[m].map(p=>p.r)):'–';
-  $('kpis').innerHTML=[[esc(pf.rating??'–'),'Current '+m],[tg.length,'Games today'],[`<span class="${cls(todayGain)}">${sign(todayGain)}</span>`,'Elo today'],
+  $('kpis').innerHTML=[[esc(pf.rating??'–'),'Current '+m],[tg.length,'Games today'],[`<span class="${cls(todayGain)}">${sign(todayGain)}</span>`,'ELO today'],
     [g30.length,'Games, 30 days'],[wr,'Win rate, 30 days'],[peak,'Peak'],[esc(pf.games??'–'),'Rated games total']]
     .map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
 }
-function currentGoal(){const gs=goals.filter(g=>g.mode===S.mode);return gs.find(g=>g.id===S.goalId)||gs.find(g=>g.end>=todayKey())||gs.at(-1)}
-function renderGoals(){
-  const gs=goals.filter(g=>g.mode===S.mode),g=currentGoal();
-  $('gMode').innerHTML=MODES.map(m=>`<option value="${m}" ${m===S.mode?'selected':''}>${cap(m)}</option>`).join('');
-  $('gpills').innerHTML=gs.map(x=>`<button class="s ${g&&x.id===g.id?'on':''}" data-g="${esc(x.id)}">${esc(x.target)} by ${fmtShort(x.end)}</button>`).join('');
-  if(!g){$('gview').innerHTML=`<p class="mute">No ${esc(S.mode)} goal yet. Tap “+ New goal”.</p>`;return}
+function currentGoal(){const gs=goals.filter(g=>g.mode===S.mode).sort((a,b)=>a.end.localeCompare(b.end));return gs.find(g=>g.end>=todayKey())||gs.at(-1)}
+let open=store.get('r19_open',{});
+const isOpen=(k,d)=>k in open?open[k]:d;
+function goalData(g){
   const tk=todayKey(),{rows,start}=dayRows(g.mode,g.start,g.end,g.startR);
   const total=diff(g.start,g.end)+1,tgt=k=>Math.round(start+(g.target-start)*(diff(g.start,k)+1)/total);
   const past=rows.filter(r=>!r.fut),now=past.at(-1)?.end??start;
   const elapsed=Math.max(1,Math.min(total,diff(g.start,tk)+1));
   const daysLeft=tk>g.end?0:tk<g.start?total:diff(tk,g.end)+1;
   const need=g.target-now,pace=tk<g.start?start:tgt(tk>g.end?g.end:tk);
-  const rate=(now-start)/elapsed,proj=Math.round(now+rate*Math.max(0,daysLeft-1));
+  const proj=Math.round(now+(now-start)/elapsed*Math.max(0,daysLeft-1));
   const sumN=k=>past.reduce((a,r)=>a+r[k],0),games=sumN('n');
   const best=past.reduce((b,r)=>r.n&&r.gain>(b?.gain??-1e9)?r:b,null);
   const pct=Math.max(0,Math.min(100,(now-start)/((g.target-start)||1)*100));
-  const verdict=now>=g.target?['pos','Goal reached']:tk>g.end?['neg','Deadline passed']:now>=pace?['pos','On pace '+sign(now-pace)]:['neg','Behind pace '+sign(now-pace)];
-  const nt=notes[g.id]||{};
-  $('gview').innerHTML=`
-  <div class="row" style="margin-top:10px"><b style="color:var(--hi)">${cap(g.mode)}: ${start??'?'} → ${esc(g.target)}</b><span class="mute">${fmtShort(g.start)} – ${fmtShort(g.end)}</span><span class="sp"></span><span class="verdict ${verdict[0]}">${verdict[1]}</span></div>
-  <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
-  <div class="sum">
-   ${[[now,'Current'],[need>0?need:0,'Still needed'],[daysLeft,'Days left'],[need>0&&daysLeft?'+'+Math.ceil(need/daysLeft):'–','Needed per day'],[pace,"Today's target"],
-     [`<span class="${proj>=g.target?'pos':'neg'}">${proj}</span>`,'Projected finish'],[games,'Games played'],[`${sumN('w')}/${sumN('dr')}/${sumN('l')}`,'W / D / L'],
-     [games?Math.round(sumN('w')/games*100)+'%':'–','Win rate'],[best?sign(best.gain):'–',best?'Best day ('+fmtShort(best.k)+')':'Best day']]
-     .map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('')}
-  </div>
-  <div class="sheet"><table>
-   <tr><th>Date</th><th>Games</th><th>W</th><th>D</th><th>L</th><th>Elo</th><th>Gained</th><th>Target</th><th>Diff</th></tr>
-   ${rows.map(r=>{const t=tgt(r.k);return r.fut
-     ?`<tr class="fut"><td>${fmtDay(r.k)}</td><td></td><td></td><td></td><td></td><td></td><td></td><td>${t}</td><td></td></tr>`
-     :`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w:''}</td><td>${r.n?r.dr:''}</td><td>${r.n?r.l:''}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td><td>${t}</td><td class="${r.end!=null?cls(r.end-t||0.1):''}">${r.end!=null?sign(r.end-t):''}</td></tr>`}).join('')}
-   <tr class="tot"><td>Total</td><td>${games}</td><td>${sumN('w')}</td><td>${sumN('dr')}</td><td>${sumN('l')}</td><td>${now}</td><td class="${cls(now-start)}">${sign(now-start)}</td><td>${esc(g.target)}</td><td class="${cls(now-g.target)}">${sign(now-g.target)}</td></tr>
-  </table></div>
-  <div class="row" style="margin-top:10px"><button class="s" id="gEdit">Edit goal</button><button class="s" id="gDel">Delete goal</button></div>`;
-  $('gEdit').onclick=()=>openForm(g);
-  $('gDel').onclick=()=>{if($('gDel').dataset.sure){goals=goals.filter(x=>x.id!==g.id);saveGoals();render()}else{$('gDel').dataset.sure=1;$('gDel').textContent='Tap again to delete';$('gDel').classList.add('neg')}};
+  const verdict=now>=g.target?['pos','Reached']:tk>g.end?['neg','Missed']:tk<g.start?['','Not started']:now>=pace?['pos','On pace '+sign(now-pace)]:['neg','Behind '+sign(now-pace)];
+  return{tk,past,start,tgt,now,daysLeft,need,pace,proj,sumN,games,best,pct,verdict};
+}
+function renderGoals(){
+  $('gMode').innerHTML=MODES.map(m=>`<option value="${m}" ${m===S.mode?'selected':''}>${cap(m)}</option>`).join('');
+  const tk=todayKey(),gs=goals.filter(g=>g.mode===S.mode).sort((a,b)=>(a.end<tk)-(b.end<tk)||a.end.localeCompare(b.end));
+  if(!gs.length){$('gview').innerHTML=`<p class="mute">No ${esc(S.mode)} goal yet. Tap “+ New goal”.</p>`;return}
+  $('gview').innerHTML=gs.map(g=>{
+    const d=goalData(g),id=esc(g.id),active=g.end>=tk;
+    const stat=(v,l)=>`<div><b>${v}</b><span>${esc(l)}</span></div>`;
+    return`<details class="gcard ${active?'':'done'}" data-o="g:${id}" ${isOpen('g:'+g.id,active)?'open':''}>
+     <summary><span class="t">${esc(g.target)} by ${fmtShort(g.end)}</span><span class="mute">${d.start??'?'} → ${esc(g.target)} · ${fmtShort(g.start)}–${fmtShort(g.end)}</span><span class="verdict ${d.verdict[0]}" style="margin-left:auto">${d.verdict[1]}</span><div class="bar"><i style="width:${d.pct}%"></i></div></summary>
+     <div class="gbody">
+      <div class="sum">${stat(d.now,'Current')+stat(d.need>0?d.need:0,'Still needed')+stat(d.need>0&&d.daysLeft?'+'+Math.ceil(d.need/d.daysLeft):'–','Needed per day')+stat(d.daysLeft,'Days left')}</div>
+      <details class="sub" data-o="s:${id}" ${isOpen('s:'+g.id,false)?'open':''}><summary>More stats</summary>
+       <div class="sum">${stat(d.pace,"Today's target")+stat(`<span class="${d.proj>=g.target?'pos':'neg'}">${d.proj}</span>`,'Projected finish')+stat(d.start??'–','Start rating')+stat(d.games,'Games played')
+         +stat(`${d.sumN('w')}/${d.sumN('dr')}/${d.sumN('l')}`,'W / D / L')+stat(d.games?Math.round(d.sumN('w')/d.games*100)+'%':'–','Win rate')
+         +stat(d.best?sign(d.best.gain):'–',d.best?'Best day ('+fmtShort(d.best.k)+')':'Best day')+stat(d.past.length?(d.games/d.past.length).toFixed(1):'–','Games per day')}</div>
+      </details>
+      <details class="sub" data-o="l:${id}" ${isOpen('l:'+g.id,false)?'open':''}><summary>Daily log · ${d.past.length} day${d.past.length===1?'':'s'}</summary>
+       ${d.past.length?`<div class="sheet"><table>
+        <tr><th>Date</th><th>Games</th><th>W/D/L</th><th>ELO</th><th>Gained</th><th>Target</th><th>Diff</th></tr>
+        ${d.past.slice().reverse().map(r=>{const t=d.tgt(r.k);return`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w+'/'+r.dr+'/'+r.l:'–'}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td><td>${t}</td><td class="${r.end!=null?cls(r.end-t||0.1):''}">${r.end!=null?sign(r.end-t):''}</td></tr>`}).join('')}
+        <tr class="tot"><td>Total</td><td>${d.games}</td><td>${d.sumN('w')}/${d.sumN('dr')}/${d.sumN('l')}</td><td>${d.now}</td><td class="${cls(d.now-d.start)}">${sign(d.now-d.start)}</td><td></td><td></td></tr>
+       </table></div>`:'<p class="mute">Starts '+fmtDay(g.start)+'.</p>'}
+      </details>
+      <div class="row" style="margin-top:10px"><button class="s" data-edit="${id}">Edit</button><button class="s" data-del="${id}">Delete</button></div>
+     </div></details>`}).join('');
 }
 function renderRecent(){
   const m=S.mode,tk=todayKey(),{rows}=dayRows(m,key(addDays(new Date(),-13)),tk);
-  $('log').innerHTML=`<tr><th>Date</th><th>Games</th><th>W/D/L</th><th>Elo</th><th>Gained</th></tr>`+
+  $('log').innerHTML=`<tr><th>Date</th><th>Games</th><th>W/D/L</th><th>ELO</th><th>Gained</th></tr>`+
     rows.slice().reverse().map(r=>`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w+'/'+r.dr+'/'+r.l:'–'}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td></tr>`).join('')+
     `<tr class="tot"><td>Total</td><td>${rows.reduce((a,r)=>a+r.n,0)}</td><td>${['w','dr','l'].map(x=>rows.reduce((a,r)=>a+r[x],0)).join('/')}</td><td></td><td>${sign(rows.reduce((a,r)=>a+r.gain,0))}</td></tr>`;
 }
@@ -276,7 +288,7 @@ function openForm(g){
   S.editing=g?g.id:null;$('gform').hidden=false;
   $('gMode').value=g?.mode||S.mode;$('gTarget').value=g?.target||1900;
   $('gStart').value=g?.start||todayKey();$('gEnd').value=g?.end||(new Date().getFullYear()+'-12-31');$('gStartR').value=g?.startR??'';
-  $('gform').scrollIntoView({block:'nearest'});
+  $('gform').scrollIntoView({block:'nearest'});open['g:'+(g?.id||'')]=true;
 }
 $('newGoal').onclick=()=>openForm(null);
 $('gCancel').onclick=()=>{$('gform').hidden=true};
@@ -287,8 +299,14 @@ $('gSave').onclick=async()=>{
   goals=goals.filter(x=>x.id!==g.id);goals.push(g);saveGoals();S.mode=g.mode;S.goalId=g.id;store.set('r19_goal',g.id);store.set('r19_mode',g.mode);
   $('gform').hidden=true;$('gSave').textContent='Save goal';await loadAll().catch(()=>{});render();
 };
-$('gpills').onclick=e=>{const b=e.target.closest('[data-g]');if(b){S.goalId=b.dataset.g;store.set('r19_goal',S.goalId);renderGoals();drawChart()}};
-$('gview').addEventListener('input',e=>{const i=e.target;if(!i.classList.contains('note'))return;const g=currentGoal();(notes[g.id]??={})[i.dataset.k]=i.value;store.set('r19_notes',notes)});
+
+$('gview').onclick=e=>{
+  const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
+  if(ed)openForm(goals.find(g=>g.id===ed.dataset.edit));
+  if(dl){if(dl.dataset.sure){goals=goals.filter(g=>g.id!==dl.dataset.del);saveGoals();render()}else{dl.dataset.sure=1;dl.textContent='Tap again to delete';dl.classList.add('neg')}}
+};
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.o;if(k){open[k]=e.target.open;store.set('r19_open',open)}},true);
+document.querySelectorAll('details[data-o]').forEach(d=>{if(d.dataset.o in open)d.open=open[d.dataset.o]});
 
 // ---------- Events ----------
 async function boot(){
