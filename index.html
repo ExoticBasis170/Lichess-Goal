@@ -66,15 +66,14 @@ svg text{fill:var(--mute);font-size:11px}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:10px 0}
 .sum div{background:var(--panel2);padding:8px 10px}.sum b{display:block;font-size:19px;color:var(--hi)}.sum span{font-size:12px;color:var(--mute)}
 .verdict{font-weight:700;font-size:15px}
-.sheet{overflow-x:auto;border:1px solid var(--line);border-radius:4px;max-height:70vh;overflow-y:auto}
+.sheet{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
-th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
-th{position:sticky;top:0;background:var(--panel2);color:var(--hi);font-weight:700;font-size:12px;z-index:1}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-size:12px}
 td:first-child,th:first-child{text-align:left}
 tr.today td{background:light-dark(#e3f0fc,#1f2c3a)}
 tr.fut td{color:var(--mute)}
 tr.tot td{font-weight:700;background:var(--panel2);color:var(--hi)}
-td.n{padding:0;min-width:160px}td.n input{border:0;border-radius:0;background:transparent;width:100%;min-height:34px;font-size:14px;padding:4px 8px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;margin-top:8px}
 .form label{display:grid;gap:2px;font-size:12px;color:var(--mute)}
 textarea{width:100%;height:120px;font:13px monospace;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px}
@@ -235,18 +234,13 @@ function renderGoals(){
      .map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('')}
   </div>
   <div class="sheet"><table>
-   <tr><th>Date</th><th>Games</th><th>W</th><th>D</th><th>L</th><th>Elo end of day</th><th>Gained</th><th>Target</th><th>Vs target</th><th>Notes</th></tr>
+   <tr><th>Date</th><th>Games</th><th>W</th><th>D</th><th>L</th><th>Elo end of day</th><th>Gained</th><th>Target</th><th>Vs target</th></tr>
    ${rows.map(r=>{const t=tgt(r.k);return r.fut
-     ?`<tr class="fut"><td>${fmtDay(r.k)}</td><td></td><td></td><td></td><td></td><td></td><td></td><td>${t}</td><td></td><td class="n"><input class="note" data-k="${r.k}" value="${esc(nt[r.k])}"></td></tr>`
-     :`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w:''}</td><td>${r.n?r.dr:''}</td><td>${r.n?r.l:''}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td><td>${t}</td><td class="${r.end!=null?cls(r.end-t||0.1):''}">${r.end!=null?sign(r.end-t):''}</td><td class="n"><input class="note" data-k="${r.k}" value="${esc(nt[r.k])}" placeholder="…"></td></tr>`}).join('')}
-   <tr class="tot"><td>Total</td><td>${games}</td><td>${sumN('w')}</td><td>${sumN('dr')}</td><td>${sumN('l')}</td><td>${now}</td><td class="${cls(now-start)}">${sign(now-start)}</td><td>${esc(g.target)}</td><td class="${cls(now-g.target)}">${sign(now-g.target)}</td><td></td></tr>
+     ?`<tr class="fut"><td>${fmtDay(r.k)}</td><td></td><td></td><td></td><td></td><td></td><td></td><td>${t}</td><td></td></tr>`
+     :`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w:''}</td><td>${r.n?r.dr:''}</td><td>${r.n?r.l:''}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td><td>${t}</td><td class="${r.end!=null?cls(r.end-t||0.1):''}">${r.end!=null?sign(r.end-t):''}</td></tr>`}).join('')}
+   <tr class="tot"><td>Total</td><td>${games}</td><td>${sumN('w')}</td><td>${sumN('dr')}</td><td>${sumN('l')}</td><td>${now}</td><td class="${cls(now-start)}">${sign(now-start)}</td><td>${esc(g.target)}</td><td class="${cls(now-g.target)}">${sign(now-g.target)}</td></tr>
   </table></div>
-  <div class="row" style="margin-top:10px"><button class="s" id="gCsv">Copy as spreadsheet (CSV)</button><button class="s" id="gEdit">Edit goal</button><button class="s" id="gDel">Delete goal</button></div>
-  <textarea id="csvOut" hidden readonly></textarea>`;
-  $('gCsv').onclick=()=>{const csv=[['Date','Games','W','D','L','Elo end of day','Gained','Target','Vs target','Notes'],
-      ...rows.map(r=>{const t=tgt(r.k);return r.fut?[r.k,'','','','','','',t,'',nt[r.k]||'']:[r.k,r.n,r.w,r.dr,r.l,r.end??'',r.gain,t,r.end!=null?r.end-t:'',nt[r.k]||'']})]
-      .map(a=>a.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
-    navigator.clipboard.writeText(csv).then(()=>{$('gCsv').textContent='Copied — paste into Excel or Sheets'},()=>{const o=$('csvOut');o.hidden=false;o.value=csv;o.select()})};
+  <div class="row" style="margin-top:10px"><button class="s" id="gEdit">Edit goal</button><button class="s" id="gDel">Delete goal</button></div>`;
   $('gEdit').onclick=()=>openForm(g);
   $('gDel').onclick=()=>{if($('gDel').dataset.sure){goals=goals.filter(x=>x.id!==g.id);saveGoals();render()}else{$('gDel').dataset.sure=1;$('gDel').textContent='Tap again to delete';$('gDel').classList.add('neg')}};
 }
