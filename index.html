@@ -227,7 +227,9 @@ function renderKpis(){
 function currentGoal(){const gs=goals.filter(g=>g.mode===S.mode).sort((a,b)=>a.end.localeCompare(b.end));return gs.find(g=>g.end>=todayKey())||gs.at(-1)}
 let open=store.get('r19_open',{});
 const isOpen=(k,d)=>k in open?open[k]:d;
-function goalData(g){
+function goalData(g0){
+  // goals with the same time control, target and deadline share one calculation, from the newest start
+  const g={...(goals.filter(x=>x.mode===g0.mode&&x.target===g0.target&&x.end===g0.end).sort((a,b)=>a.start.localeCompare(b.start)).at(-1)||g0),id:g0.id};
   const tk=todayKey(),{rows,start}=dayRows(g.mode,g.start,g.end,g.startR);
   const total=diff(g.start,g.end)+1,tgt=k=>Math.round(start+(g.target-start)*(diff(g.start,k)+1)/total);
   const past=rows.filter(r=>!r.fut),now=past.at(-1)?.end??start;
@@ -239,7 +241,7 @@ function goalData(g){
   const best=past.reduce((b,r)=>r.n&&r.gain>(b?.gain??-1e9)?r:b,null);
   const pct=Math.max(0,Math.min(100,(now-start)/((g.target-start)||1)*100));
   const verdict=now>=g.target?['pos','Reached']:tk>g.end?['neg','Missed']:tk<g.start?['','Not started']:now>=pace?['pos','On pace '+sign(now-pace)]:['neg','Behind '+sign(now-pace)];
-  return{tk,past,start,tgt,now,daysLeft,need,pace,proj,sumN,games,best,pct,verdict};
+  return{tk,past,start,tgt,now,daysLeft,need,pace,proj,sumN,games,best,pct,verdict,G:g};
 }
 function renderGoals(){
   $('gMode').innerHTML=MODES.map(m=>`<option value="${m}" ${m===S.mode?'selected':''}>${cap(m)}</option>`).join('');
@@ -249,7 +251,7 @@ function renderGoals(){
     const d=goalData(g),id=esc(g.id),active=g.end>=tk;
     const stat=(v,l)=>`<div><b>${v}</b><span>${esc(l)}</span></div>`;
     return`<details class="gcard ${active?'':'done'}" data-o="g:${id}" ${isOpen('g:'+g.id,active)?'open':''}>
-     <summary><span class="t">${esc(g.target)} by ${fmtShort(g.end)}</span><span class="mute">${d.start??'?'} → ${esc(g.target)} · ${fmtShort(g.start)}–${fmtShort(g.end)}</span><span class="verdict ${d.verdict[0]}" style="margin-left:auto">${d.verdict[1]}</span><div class="bar"><i style="width:${d.pct}%"></i></div></summary>
+     <summary><span class="t">${esc(g.target)} by ${fmtShort(g.end)}</span><span class="mute">${d.start??'?'} → ${esc(g.target)} · ${fmtShort(d.G.start)}–${fmtShort(g.end)}</span><span class="verdict ${d.verdict[0]}" style="margin-left:auto">${d.verdict[1]}</span><div class="bar"><i style="width:${d.pct}%"></i></div></summary>
      <div class="gbody">
       <div class="sum">${stat(d.now,'Current')+stat(d.need>0?d.need:0,'Still needed')+stat(d.need>0&&d.daysLeft?'+'+Math.ceil(d.need/d.daysLeft):'–','Needed per day')+stat(d.daysLeft,'Days left')}</div>
       <details class="sub" data-o="s:${id}" ${isOpen('s:'+g.id,false)?'open':''}><summary>More stats</summary>
