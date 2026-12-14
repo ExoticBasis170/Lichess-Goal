@@ -162,12 +162,12 @@ async function loadAccount(){
 async function loadAll(){
   $('status').textContent='Loading from Lichess…';
   const u=encodeURIComponent(S.user),auth=S.token?{Authorization:'Bearer '+S.token}:{};
-  const [h,p]=await Promise.all([fetch(`${API}/api/user/${u}/rating-history`).then(r=>r.ok?r.json():[]).catch(()=>[]),fetch(`${API}/api/user/${u}`).then(r=>r.json())]);
+  const [h,p]=await Promise.all([fetch(`${API}/api/user/${u}/rating-history`,{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]),fetch(`${API}/api/user/${u}`,{cache:'no-store'}).then(r=>r.json())]);
   S.hist={};for(const s of h||[]){S.hist[s.name.toLowerCase()]=s.points.map(([y,m,d,r])=>({k:key(new Date(y,m,d)),r}))}
   S.perfs=p.perfs||{};
   let since=addDays(new Date(),-31);for(const g of goals){const d=addDays(parseKey(g.start),-31);if(d<since)since=d}
   since.setHours(0,0,0,0);
-  const r=await fetch(`${API}/api/games/user/${u}?since=${since.getTime()}&rated=true&moves=false&max=5000`,{headers:{...auth,Accept:'application/x-ndjson'}});
+  const r=await fetch(`${API}/api/games/user/${u}?since=${since.getTime()}&rated=true&moves=false&max=5000`,{cache:'no-store',headers:{...auth,Accept:'application/x-ndjson'}});
   const txt=r.ok?await r.text():'';const id=S.user.toLowerCase();
   S.games=txt.split('\n').filter(Boolean).map(l=>{const g=JSON.parse(l);const c=g.players.white.user?.id===id?'white':'black';const me=g.players[c];
     return{perf:g.perf||g.speed,t:g.lastMoveAt||g.createdAt,before:me.rating,after:me.rating+(me.ratingDiff||0),res:g.winner?(g.winner===c?'W':'L'):'D'}}).sort((a,b)=>a.t-b.t);
@@ -188,7 +188,8 @@ function dayRows(mode,startK,endK,startOverride){
     const k=key(d);
     if(k>tk){rows.push({k,fut:true});continue}
     const dg=gs.filter(g=>key(new Date(g.t))===k);
-    const end=dg.length?dg.at(-1).after:(ratingAt(mode,k)??prev);
+    let end=dg.length?dg.at(-1).after:(ratingAt(mode,k)??prev);
+    if(k===tk&&S.perfs[mode]?.rating!=null&&(dg.length||end!==S.perfs[mode].rating))end=S.perfs[mode].rating;
     rows.push({k,n:dg.length,w:dg.filter(g=>g.res==='W').length,dr:dg.filter(g=>g.res==='D').length,l:dg.filter(g=>g.res==='L').length,end,gain:end!=null&&prev!=null?end-prev:0});
     prev=end;
   }
@@ -205,7 +206,7 @@ function render(){
 }
 function renderKpis(){
   const m=S.mode,pf=S.perfs[m]||{},tk=todayKey();
-  const tg=S.games.filter(g=>g.perf===m&&key(new Date(g.t))===tk),todayGain=tg.length?tg.at(-1).after-tg[0].before:0;
+  const tg=S.games.filter(g=>g.perf===m&&key(new Date(g.t))===tk),todayGain=tg.length?(pf.rating??tg.at(-1).after)-tg[0].before:0;
   const g30=S.games.filter(g=>g.perf===m&&g.t>=+addDays(new Date(),-30));
   const wr=g30.length?Math.round(g30.filter(g=>g.res==='W').length/g30.length*100)+'%':'–';
   const peak=S.hist[m]?.length?Math.max(...S.hist[m].map(p=>p.r)):'–';
