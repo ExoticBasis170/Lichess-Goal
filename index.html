@@ -211,7 +211,6 @@ function renderGoals(){
   const gs=goals.filter(g=>g.mode===S.mode),g=currentGoal();
   $('gMode').innerHTML=MODES.map(m=>`<option value="${m}" ${m===S.mode?'selected':''}>${cap(m)}</option>`).join('');
   $('gpills').innerHTML=gs.map(x=>`<button class="s ${g&&x.id===g.id?'on':''}" data-g="${esc(x.id)}">${esc(x.target)} by ${fmtShort(x.end)}</button>`).join('');
-  const T=g?'Road to '+g.target:'Lichess Goals';$('title').textContent=T;document.title=T;
   if(!g){$('gview').innerHTML=`<p class="mute">No ${esc(S.mode)} goal yet. Tap “+ New goal”.</p>`;return}
   const tk=todayKey(),{rows,start}=dayRows(g.mode,g.start,g.end,g.startR);
   const total=diff(g.start,g.end)+1,tgt=k=>Math.round(start+(g.target-start)*(diff(g.start,k)+1)/total);
