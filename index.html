@@ -6,6 +6,12 @@
 <title>Lichess Goals</title>
 <meta name="claude:search" content="A Lichess rating tracker. Sign in with Lichess or enter a username to see ratings per time control, a rating chart, and goal spreadsheets with daily targets, games, wins and losses filled in automatically. Styled in Lichess's dark grey, blue and green.">
 <meta name="theme-color" content="#161512">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Goals">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -174,6 +180,7 @@ async function loadAll(){
   // Lichess sometimes returns an empty rating history: rebuild it from games
   for(const m of MODES){if(S.hist[m]?.length)continue;const by={};for(const g of S.games)if(g.perf===m)by[key(new Date(g.t))]=g.after;
     const pts=Object.keys(by).sort().map(k=>({k,r:by[k]}));if(pts.length)S.hist[m]=pts}
+  S.lastLoad=Date.now();
   $('status').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · auto-refreshes every 5 min';
 }
 function ratingAt(mode,k){let r=null;for(const p of S.hist[mode]||[]){if(p.k<=k)r=p.r;else break}return r}
@@ -330,6 +337,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){S.mode=b.datase
 $('range').onchange=drawChart;
 $('gCopy').onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify({goals,notes}))));navigator.clipboard.writeText(code).then(()=>$('gCopy').textContent='Copied',()=>{$('gPaste').value=code})};
 $('gImport').onclick=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('gPaste').value.trim()))));goals=Array.isArray(d)?d:d.goals||[];notes=d.notes||notes;saveGoals();store.set('r19_notes',notes);render();$('gPaste').value='Imported'}catch(e){$('gPaste').value='Invalid code'}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.user&&Date.now()-(S.lastLoad||0)>60000)$('refresh').click()});
 setInterval(()=>{if(S.user&&document.visibilityState==='visible'&&!document.activeElement?.classList.contains('note'))$('refresh').click()},300000);
 boot();
 }
