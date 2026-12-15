@@ -14,6 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/board.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#edebe9,#161512);--panel:light-dark(#fff,#262421);--panel2:light-dark(#f7f6f5,#2e2c29);--ink:light-dark(#4d4d4d,#bababa);--hi:light-dark(#222,#e3e3e3);--mute:light-dark(#888,#8a8784);--line:light-dark(#dcdbd9,#3d3b38);--blue:#3692e7;--green:#629924;--red:#cc3333;--gold:#d59120}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -56,7 +57,63 @@ svg text{fill:var(--mute);font-size:11px}
 </div>
 
 <div id="app" hidden>
-<div class="row"><p class="mute sp" id="status" style="margin:0"></p><button class="s" id="refresh">Refresh</button><button class="s" id="logout">Sign out</button></div>
+<div class="row"><p class="mute sp" id="status" style="margin:0"></p><button class="s g" id="toPlay" hidden>Sign in to play</button><button class="s" id="refresh">Refresh</button><button class="s" id="logout">Sign out</button></div>
+<div class="seg" id="views" hidden><button data-v="goals" class="on">Goals</button><button data-v="play">Play</button></div>
+
+<style>
+[hidden]{display:none!important}
+.seg{display:flex;gap:4px;background:var(--panel);border-radius:6px;padding:4px;margin:8px 0}
+.seg button{flex:1;border:0;background:none;color:var(--mute);font-weight:700;padding:6px 4px}.seg button.on{background:var(--panel2);color:var(--hi);box-shadow:inset 0 0 0 1px var(--line)}
+#pOpp{background:var(--bg);margin:0 0 12px}#pOpp button.on{background:var(--panel)}
+#pTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:12px 0}
+#pTiles button{display:grid;place-content:center;text-align:center;min-height:72px;padding:6px}#pTiles b{font-size:21px;line-height:1.2;font-weight:700}#pTiles span{font-size:12px;color:var(--mute)}
+#pTiles button:hover{border-color:var(--blue)}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px}.chk input{min-height:0;width:20px;height:20px;accent-color:var(--green)}
+.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.prow b{color:var(--hi)}
+#playView a{color:var(--blue)}
+#pNote:empty{display:none}#pNote{background:var(--panel);border-left:3px solid var(--gold);padding:10px 12px;border-radius:4px;color:var(--hi);margin:12px 0}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--green);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+#pGame{display:grid;gap:8px;margin-top:8px;scroll-margin-top:8px}
+#gBoard{position:relative;width:100%;aspect-ratio:1}#gBoard>div{width:100%;height:100%}
+#gBoardBox{position:relative}#gBoard coords.files{left:0;bottom:0;height:13px;text-align:right;text-transform:none}#gBoard coords.files coord{padding-right:3px}
+.gp{display:flex;align-items:center;gap:8px;min-height:40px}.gp b{color:var(--hi)}
+.clk{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;padding:8px 12px;border-radius:4px;background:var(--panel);color:var(--mute)}
+.clk.run{background:light-dark(#d9e8c4,#384722);color:var(--hi)}.clk.low{color:var(--red)}.clk.low.run{background:var(--red);color:#fff}
+#gMsg{color:var(--hi);font-weight:500;min-height:24px}
+#gMoves{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:14px;min-height:24px}#gMoves i{color:var(--mute);font-style:normal}#gMoves .now{color:var(--hi);font-weight:700}
+#gPromo{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;gap:6px}
+#gPromo button{width:21%;aspect-ratio:1;padding:0;background:#b0b0b0}#gPromo .cg-wrap{display:block;width:100%;height:100%;position:relative}#gPromo piece{width:100%;height:100%}
+@media(min-width:800px){#pGame{grid-template-columns:min(620px,calc(100dvh - 230px)) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:20px;align-items:start}
+ #gBoardBox{grid-row:1/5}#gTop{grid-column:2}#gMid{grid-column:2}#gBot{grid-column:2}#gMoves{flex-wrap:wrap;max-height:260px;overflow:auto}}
+</style>
+<div id="playView" hidden>
+<div class="panel" id="pAuth" hidden><h2>Allow playing</h2><p>You signed in before this page could play games. Sign in once more and Lichess will ask you to allow it.</p><button class="g" id="pAllow">Sign in with Lichess</button></div>
+<div id="pMain">
+<p id="pNote" role="status"></p>
+<div id="pLobby">
+<div class="panel" id="pSeek" hidden><div class="row"><span class="spin"></span><b class="sp" id="pSeekT" role="status" style="color:var(--hi)"></b><button id="pCancel">Cancel</button></div><p class="mute" style="margin-bottom:0">Keep this page open. The board appears as soon as the game starts.</p></div>
+<div class="panel" id="pPick"><h2>New game</h2>
+<div class="seg" id="pOpp"><button data-v="random">Random</button><button data-v="friend">Friend</button><button data-v="ai">Computer</button></div>
+<div class="row"><input id="pFriend" placeholder="Friend’s Lichess username" aria-label="Friend’s Lichess username" autocomplete="off" autocapitalize="off" class="sp" hidden>
+<label class="chk" id="pLevelL" hidden>Level <select id="pLevel"></select></label>
+<label class="chk" id="pRatedL"><input type="checkbox" id="pRated">Rated</label></div>
+<div id="pTiles"></div>
+<div class="row"><span class="mute">Custom</span><select id="pM" aria-label="Minutes per side"></select><span>+</span><select id="pI" aria-label="Seconds added per move"></select><button class="p" id="pGo">Play</button></div>
+<p class="mute" id="pFast" style="margin-bottom:0">Lichess only allows blitz and bullet against random players on its own site and app: <a href="https://lichess.org/" target="_blank" rel="noopener">open Lichess</a>.</p>
+</div>
+<div class="panel" id="pCh" hidden><h2>Challenges</h2><div id="pChL"></div></div>
+<div class="panel" id="pOn" hidden><h2>Ongoing games</h2><div id="pOnL"></div></div>
+</div>
+<div id="pGame" hidden>
+<div class="gp" id="gTop"></div>
+<div id="gBoardBox"><div id="gBoard"></div><div id="gPromo" hidden></div></div>
+<div class="gp" id="gBot"></div>
+<div id="gMid"><div id="gMsg" role="status"></div><div id="gMoves"></div><div class="row" id="gBtns" style="margin-top:8px"></div></div>
+</div>
+</div>
+</div>
+
+<div id="goalsView">
 <div class="tabs" id="tabs" style="margin-top:8px"></div>
 
 <div class="panel"><div class="kpis" id="kpis"></div></div>
@@ -116,6 +173,7 @@ textarea{width:100%;height:120px;font:13px monospace;background:var(--panel2);co
 </div>
 </div>
 </div>
+</div>
 
 <script>
 {
@@ -150,14 +208,14 @@ async function startOAuth(){
   const v=b64u(crypto.getRandomValues(new Uint8Array(32))),st=b64u(crypto.getRandomValues(new Uint8Array(12)));
   const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
   sessionStorage.setItem('r19_v',v);sessionStorage.setItem('r19_s',st);
-  location.href=API+'/oauth?'+new URLSearchParams({response_type:'code',client_id:'road-to-1900',redirect_uri:redirect,code_challenge_method:'S256',code_challenge:ch,state:st});
+  location.href=API+'/oauth?'+new URLSearchParams({response_type:'code',client_id:'road-to-1900',scope:'board:play',redirect_uri:redirect,code_challenge_method:'S256',code_challenge:ch,state:st});
 }
 async function finishOAuth(){
   const p=new URLSearchParams(location.search);if(!p.get('code'))return;
   history.replaceState(null,'',redirect);
   if(p.get('state')!==sessionStorage.getItem('r19_s'))return;
   const r=await fetch(API+'/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code:p.get('code'),code_verifier:sessionStorage.getItem('r19_v'),redirect_uri:redirect,client_id:'road-to-1900'})});
-  if(r.ok){S.token=(await r.json()).access_token;store.set('r19_token',S.token)}
+  if(r.ok){S.token=(await r.json()).access_token;store.set('r19_token',S.token);store.set('r19_scope','board:play')}
 }
 
 // ---------- Data ----------
@@ -325,24 +383,27 @@ async function boot(){
   if(!S.user)return;
   store.set('r19_user',S.user);
   $('who').textContent=S.user+(S.token?' · signed in with Lichess':'');
-  $('login').hidden=true;$('app').hidden=false;
+  $('login').hidden=true;$('app').hidden=false;window.LGPlay?.sync();
   try{await loadAll()}catch(e){$('status').textContent='Could not reach Lichess: '+e.message}
-  render();
+  render();window.LGPlay?.sync();
 }
 $('oauth').onclick=()=>canOAuth?startOAuth():($('fileNote').textContent='Sign-in only works when the page is hosted online. Type your username instead.');
 $('ubtn').onclick=()=>{const u=$('uname').value.trim();if(!u)return;store.set('r19_user',u);boot()};
 $('uname').onkeydown=e=>{if(e.key==='Enter')$('ubtn').click()};
 $('refresh').onclick=async()=>{await loadAll().catch(e=>$('status').textContent='Error: '+e.message);render()};
 $('logout').onclick=()=>{if(S.token)fetch(API+'/api/token',{method:'DELETE',headers:{Authorization:'Bearer '+S.token}}).catch(()=>{});
-  S.token=null;S.user=null;store.set('r19_token',null);store.set('r19_user',null);$('app').hidden=true;$('login').hidden=false;$('who').textContent='Not signed in.'};
+  S.token=null;S.user=null;store.set('r19_token',null);store.set('r19_user',null);$('app').hidden=true;$('login').hidden=false;$('who').textContent='Not signed in.';store.set('r19_scope',null);window.LGPlay?.sync()};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){S.mode=b.dataset.m;store.set('r19_mode',S.mode);render()}};
 $('range').onchange=drawChart;
 $('gCopy').onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify({goals,notes}))));navigator.clipboard.writeText(code).then(()=>$('gCopy').textContent='Copied',()=>{$('gPaste').value=code})};
 $('gImport').onclick=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('gPaste').value.trim()))));goals=Array.isArray(d)?d:d.goals||[];notes=d.notes||notes;saveGoals();store.set('r19_notes',notes);render();$('gPaste').value='Imported'}catch(e){$('gPaste').value='Invalid code'}};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.user&&Date.now()-(S.lastLoad||0)>60000)$('refresh').click()});
-setInterval(()=>{if(S.user&&document.visibilityState==='visible'&&!document.activeElement?.classList.contains('note'))$('refresh').click()},300000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.user&&!window.LGPlay?.busy()&&Date.now()-(S.lastLoad||0)>60000)$('refresh').click()});
+setInterval(()=>{if(S.user&&!window.LGPlay?.busy()&&document.visibilityState==='visible'&&!document.activeElement?.classList.contains('note'))$('refresh').click()},300000);
+window.LG={S,API,store,esc,cap,canOAuth,startOAuth,loadAll,render};
 boot();
 }
 </script>
+<script src="vendor/board.js"></script>
+<script src="play.js?v=1"></script>
 </body>
 </html>
