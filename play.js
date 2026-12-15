@@ -213,16 +213,18 @@ const line=g=>{const x=g.pend||g.stage;return x?[...g.moves,x.uci]:g.moves};
 const turnOf=g=>(g.moves.length+(g.pend?1:0)+(firstBlack(g)?1:0))%2?'black':'white';   // ignores a staged move
 const asks=g=>opts.confirm==='all'||opts.confirm==='slow'&&g.full.speed==='correspondence';
 const shown=g=>g.view??line(g).length;
+// The board drops arrows and circles whenever it is given a position, so hand them back if nothing moved
+function setBoard(g,c){if(c.fen===g.fen)c.drawable={shapes:g.ground.state.drawable.shapes};g.fen=c.fen;g.ground.set(c)}
 function place(g){
   if(g.view!=null){                     // looking back: show the old position, no moving
     g.ch=position(g);const c=position(g,g.view),u=line(g)[g.view-1];
     g.ground.cancelPremove();
-    g.ground.set({fen:c.fen(),turnColor:c.turn()==='w'?'white':'black',check:c.isCheck(),lastMove:u?[u.slice(0,2),u.slice(2,4)]:undefined,
+    setBoard(g,{fen:c.fen(),turnColor:c.turn()==='w'?'white':'black',check:c.isCheck(),lastMove:u?[u.slice(0,2),u.slice(2,4)]:undefined,
       movable:{color:undefined,dests:new Map()},premovable:{enabled:false}});return}
   const ch=g.ch=position(g),last=line(g).at(-1),turn=ch.turn()==='w'?'white':'black',dests=new Map();
   if(turn===g.me)for(const m of ch.moves({verbose:true}))dests.set(m.from,[...(dests.get(m.from)||[]),m.to]);
-  g.ground.set({fen:ch.fen(),turnColor:turn,check:ch.isCheck(),lastMove:last?[last.slice(0,2),last.slice(2,4)]:undefined,
-    viewOnly:g.over,premovable:{enabled:!g.stage&&g.full.speed!=='correspondence'},movable:{color:g.over?undefined:g.me,dests}});
+  setBoard(g,{fen:ch.fen(),turnColor:turn,check:ch.isCheck(),lastMove:last?[last.slice(0,2),last.slice(2,4)]:undefined,
+    premovable:{enabled:!g.stage&&g.full.speed!=='correspondence'},movable:{color:g.over?undefined:g.me,dests}});
 }
 function goTo(n){
   const g=G;if(!g?.ground||!g.st)return;const len=line(g).length;n=Math.max(0,Math.min(len,n));
@@ -255,7 +257,7 @@ function drawMoves(g){
 function mountBoard(g){
   const el=document.createElement('div');$('gBoard').replaceChildren(el);
   g.ground=Chessground(el,{orientation:g.me,coordinates:true,autoCastle:true,animation:{duration:180},highlight:{lastMove:true,check:true},
-    premovable:{enabled:g.full.speed!=='correspondence'},drawable:{enabled:false},
+    premovable:{enabled:g.full.speed!=='correspondence'},drawable:{enabled:true},
     movable:{free:false,color:g.me,showDests:true,events:{after:(a,b,meta)=>userMove(g,a,b,meta)}}});
   if(g.full.speed!=='correspondence'){g.tick=setInterval(()=>clocks(g),100);
     navigator.wakeLock?.request('screen').then(l=>{if(G===g&&!g.over)lock=l;else l.release()}).catch(()=>{})}
