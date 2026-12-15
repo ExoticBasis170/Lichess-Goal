@@ -66,7 +66,7 @@ svg text{fill:var(--mute);font-size:11px}
 .seg button{flex:1;border:0;background:none;color:var(--mute);font-weight:700;padding:6px 4px}.seg button.on{background:var(--panel2);color:var(--hi);box-shadow:inset 0 0 0 1px var(--line)}
 #pOpp{background:var(--bg);margin:0 0 12px}#pOpp button.on{background:var(--panel)}
 #pTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:12px 0}
-#pTiles button{display:grid;place-content:center;text-align:center;min-height:72px;padding:6px}#pTiles b{font-size:21px;line-height:1.2;font-weight:700}#pTiles span{font-size:12px;color:var(--mute)}
+#pTiles button{display:grid;place-content:center;text-align:center;min-height:72px;padding:6px}#pTiles b{font-size:21px;line-height:1.2;font-weight:700}#pTiles b.w{font-size:16px;line-height:25px}#pTiles span{font-size:12px;color:var(--mute)}
 #pTiles button:hover{border-color:var(--blue)}
 .chk{display:flex;align-items:center;gap:8px;min-height:40px}.chk input{min-height:0;width:20px;height:20px;accent-color:var(--green)}
 .prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.prow b{color:var(--hi)}
@@ -80,11 +80,19 @@ svg text{fill:var(--mute);font-size:11px}
 .clk{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;padding:8px 12px;border-radius:4px;background:var(--panel);color:var(--mute)}
 .clk.run{background:light-dark(#d9e8c4,#384722);color:var(--hi)}.clk.low{color:var(--red)}.clk.low.run{background:var(--red);color:#fff}
 #gMsg{color:var(--hi);font-weight:500;min-height:24px}
-#gMoves{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:14px;min-height:24px}#gMoves i{color:var(--mute);font-style:normal}#gMoves .now{color:var(--hi);font-weight:700}
+#gMoves{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:14px;min-height:24px}#gMoves{position:relative;align-items:center;gap:2px}#gMoves i{color:var(--mute);font-style:normal;margin-left:6px}
+#gMoves button{min-height:32px;padding:2px 6px;border:0;background:none;color:var(--ink);font-size:14px;flex:none}#gMoves button:hover{background:var(--panel2)}#gMoves .now{background:var(--blue)!important;color:#fff!important}
+#gNav{display:flex;gap:6px;margin:8px 0}#gNav button{flex:1;max-width:84px;min-height:46px;padding:0;display:grid;place-items:center;touch-action:manipulation}#gNav button:disabled{opacity:.35;cursor:default}
+#gNav svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#gNav svg.o{fill:none}
+#gLive{width:100%;border-color:var(--gold);margin-bottom:8px}
+#gBoard cg-board{background:conic-gradient(var(--sqd) 25%,var(--sql) 0 50%,var(--sqd) 0 75%,var(--sql) 0) 0 0/25% 25%}
+#gBoard{--sql:#fcfee0;--sqd:#89a46d}#gBoard coords{opacity:1;font-weight:700}
+#gBoard .ranks:not(.black) coord:nth-child(odd),#gBoard .files:not(.black) coord:nth-child(odd),#gBoard .ranks.black coord:nth-child(even),#gBoard .files.black coord:nth-child(even){color:var(--sql)!important}
+#gBoard .ranks:not(.black) coord:nth-child(even),#gBoard .files:not(.black) coord:nth-child(even),#gBoard .ranks.black coord:nth-child(odd),#gBoard .files.black coord:nth-child(odd){color:var(--sqd)!important}
 #gPromo{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;gap:6px}
 #gPromo button{width:21%;aspect-ratio:1;padding:0;background:#b0b0b0}#gPromo .cg-wrap{display:block;width:100%;height:100%;position:relative}#gPromo piece{width:100%;height:100%}
-@media(min-width:800px){#pGame{grid-template-columns:min(620px,calc(100dvh - 230px)) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:20px;align-items:start}
- #gBoardBox{grid-row:1/5}#gTop{grid-column:2}#gMid{grid-column:2}#gBot{grid-column:2}#gMoves{flex-wrap:wrap;max-height:260px;overflow:auto}}
+@media(min-width:800px){#pGame{grid-template-columns:min(620px,calc(100dvh - 230px)) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:20px;align-items:start}
+ #gBoardBox{grid-row:1/6;grid-column:1}#gHead{grid-column:2}#gTop{grid-column:2}#gMid{grid-column:2}#gBot{grid-column:2}#gMoves{flex-wrap:wrap;max-height:260px;overflow:auto}}
 </style>
 <div id="playView" hidden>
 <div class="panel" id="pAuth" hidden><h2>Allow playing</h2><p>You signed in before this page could play games. Sign in once more and Lichess will ask you to allow it.</p><button class="g" id="pAllow">Sign in with Lichess</button></div>
@@ -105,10 +113,14 @@ svg text{fill:var(--mute);font-size:11px}
 <div class="panel" id="pOn" hidden><h2>Ongoing games</h2><div id="pOnL"></div></div>
 </div>
 <div id="pGame" hidden>
+<div id="gHead"><button class="s" id="gBack">← All games</button></div>
 <div class="gp" id="gTop"></div>
 <div id="gBoardBox"><div id="gBoard"></div><div id="gPromo" hidden></div></div>
 <div class="gp" id="gBot"></div>
-<div id="gMid"><div id="gMsg" role="status"></div><div id="gMoves"></div><div class="row" id="gBtns" style="margin-top:8px"></div></div>
+<div id="gMid"><div id="gMsg" role="status"></div>
+<div id="gNav"><button data-n="first" aria-label="First move"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button><button data-n="prev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M16 5l-9 7 9 7z"/></svg></button><button data-n="next" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M8 5l9 7-9 7z"/></svg></button><button data-n="last" aria-label="Latest move"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l9 7-9 7z"/></svg></button><button data-n="flip" aria-label="Flip board"><svg viewBox="0 0 24 24" class="o"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg></button></div>
+<button class="s" id="gLive" hidden>Viewing an earlier move · back to the game</button>
+<div id="gMoves"></div><div class="row" id="gBtns" style="margin-top:8px"></div></div>
 </div>
 </div>
 </div>
@@ -404,6 +416,6 @@ boot();
 }
 </script>
 <script src="vendor/board.js"></script>
-<script src="play.js?v=1"></script>
+<script src="play.js?v=2"></script>
 </body>
 </html>

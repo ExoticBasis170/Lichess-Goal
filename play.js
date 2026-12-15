@@ -91,24 +91,27 @@ function note(t){$('pNote').textContent=t||''}
 function stopSeek(){if(!seek)return;const s=seek;seek=null;s.dead=true;s.ctl?.abort();
   if(s.challenge&&!s.done)call('/api/challenge/'+s.challenge+'/cancel','POST').catch(()=>{});
   document.title='Lichess Goals';drawLobby()}
-async function start(t){          // t: {m,i} or {days}
+async function start(t){          // t: {m,i}, {days} or {unl:true} for no clock at all
   if(liveNow()){note('Finish your current game first.');return}
   stopSeek();note('');
   const who=opts.opp,name=opts.friend.trim();
   if(who==='friend'&&!name){note('Type your friend’s Lichess username first.');$('pFriend').focus();return}
-  if(!t.days&&est(t.m,t.i)<(who==='random'?480:180)){note(who==='random'?'Too fast: against random players Lichess only allows 8 minutes or longer here.':'Too fast: the minimum here is 3+0.');return}
+  if(t.unl&&who==='random'){note('Unlimited games are only possible against a friend or the computer.');return}
+  const slow=t.days||t.unl;
+  if(!slow&&est(t.m,t.i)<(who==='random'?480:180)){note(who==='random'?'Too fast: against random players Lichess only allows 8 minutes or longer here.':'Too fast: the minimum here is 3+0.');return}
   opts.last=t;save();
   const s=seek={t,who,name,at:Date.now(),ctl:new AbortController()};drawLobby();
   const stale=()=>seek!==s;
   try{
     await Promise.race([openEvents(),sleep(6000)]);if(stale())return;
     if(who==='ai'){
-      const g=await call('/api/challenge/ai','POST',{level:opts.level,color:'random',...(t.days?{days:t.days}:{'clock.limit':t.m*60,'clock.increment':t.i})});
+      const g=await call('/api/challenge/ai','POST',{level:opts.level,color:'random',...(slow?{days:t.days}:{'clock.limit':t.m*60,'clock.increment':t.i})});
       if(stale())return;seek=null;openGame(g.id);drawLobby();return;
     }
     if(who==='friend'){
       const p='/api/challenge/'+encodeURIComponent(name);
-      if(t.days){await call(p,'POST',{rated:opts.rated,days:t.days});if(stale())return;seek=null;note('Challenge sent to '+name+'. It shows up under “Ongoing games” once accepted.');drawLobby();return}
+      if(slow){await call(p,'POST',{rated:opts.rated&&!t.unl,days:t.days});   // Lichess has no rated unlimited games
+        if(stale())return;seek=null;note('Challenge sent to '+name+'. It shows up under “Ongoing games” once accepted.');drawLobby();return}
       let res='';
       await stream(p,{method:'POST',body:body({rated:opts.rated,'clock.limit':t.m*60,'clock.increment':t.i,keepAliveStream:true})},s.ctl,m=>{const c=m.challenge||m;if(c.id)s.challenge=c.id;if(m.done){res=m.done;s.done=true}});
       if(stale())return;
@@ -129,7 +132,7 @@ async function start(t){          // t: {m,i} or {days}
 
 // ---------- Lobby ----------
 const save=()=>store.set('r19_play',opts);
-const label=t=>t.days?t.days+(t.days>1?' days':' day'):t.m+'+'+t.i;
+const label=t=>t.unl?'Unlimited':t.days?t.days+(t.days>1?' days':' day'):t.m+'+'+t.i;
 function drawLobby(){
   if(view!=='play')return;
   $('pAuth').hidden=canPlay();$('pMain').hidden=!canPlay();
@@ -142,7 +145,7 @@ function drawLobby(){
   $('pFriend').hidden=opts.opp!=='friend';$('pLevelL').hidden=opts.opp!=='ai';$('pRatedL').hidden=opts.opp==='ai';
   $('pFast').hidden=opts.opp!=='random';
   const tile=(t,l)=>`<button data-t='${JSON.stringify(t)}'><b>${label(t)}</b><span>${l}</span></button>`;
-  $('pTiles').innerHTML=[...(opts.opp==='random'?[]:PRE.fast),...PRE.slow].map(([m,i])=>tile({m,i},LG.cap(speedOf(m,i)))).join('')+PRE.days.map(d=>tile({days:d},'per move')).join('');
+  $('pTiles').innerHTML=[...(opts.opp==='random'?[]:PRE.fast),...PRE.slow].map(([m,i])=>tile({m,i},LG.cap(speedOf(m,i)))).join('')+PRE.days.map(d=>tile({days:d},'per move')).join('')+(opts.opp==='random'?'':tile({unl:true},opts.opp==='ai'?'no clock':'no clock · casual').replace('<b>','<b class="w">'));
   const cs=[...challenges.values()];
   $('pCh').hidden=!cs.length;
   $('pChL').innerHTML=cs.map(c=>`<div class="prow"><span class="sp"><b>${esc(c.challenger?.name||'Anonymous')}</b> ${esc(c.challenger?.rating??'')} · ${esc(c.timeControl?.show||(c.timeControl?.daysPerTurn?c.timeControl.daysPerTurn+' days':'no clock'))} · ${c.rated?'rated':'casual'}${c.variant?.key!=='standard'?' · '+esc(c.variant?.name):''}</span><button class="s g" data-acc="${esc(c.id)}">Accept</button><button class="s" data-dec="${esc(c.id)}">Decline</button></div>`).join('');
@@ -193,23 +196,46 @@ function onState(g,s){
   if(g.pend&&g.moves.length!==g.pend.n)g.pend=null;
   const was=g.over;g.over=!['created','started'].includes(s.status);
   if(g.moves.length!==before||!g.ch||g.over)$('gPromo').hidden=true;
+  if(g.moves.length!==before)g.view=null;                // a new move brings you back to the live position
   place(g);drawGame();
   if(!g.over&&g.ch.turn()===g.me[0]&&!g.pend)g.ground.playPremove();
   if(g.over&&!was){finished.add(g.id);games.delete(g.id);g.ground.cancelPremove();lock?.release().catch(()=>{});lock=null;
     if(g.moves.length>1&&g.full.rated)setTimeout(()=>LG.loadAll().then(LG.render).catch(()=>{}),3000)}
 }
 const uciMove=(ch,u)=>ch.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
-function position(g){
+function position(g,n=Infinity){        // n: stop after that many half-moves
   const f=g.full.initialFen,ch=f&&f!=='startpos'?new Chess(f):new Chess();
-  for(const u of g.moves)uciMove(ch,u);
-  if(g.pend)uciMove(ch,g.pend.uci);
+  for(const u of line(g).slice(0,n))uciMove(ch,u);
   return ch;
 }
+const line=g=>g.pend?[...g.moves,g.pend.uci]:g.moves;
+const shown=g=>g.view??line(g).length;
 function place(g){
+  if(g.view!=null){                     // looking back: show the old position, no moving
+    g.ch=position(g);const c=position(g,g.view),u=line(g)[g.view-1];
+    g.ground.cancelPremove();
+    g.ground.set({fen:c.fen(),turnColor:c.turn()==='w'?'white':'black',check:c.isCheck(),lastMove:u?[u.slice(0,2),u.slice(2,4)]:undefined,
+      movable:{color:undefined,dests:new Map()},premovable:{enabled:false}});return}
   const ch=g.ch=position(g),last=g.pend?.uci||g.moves.at(-1),turn=ch.turn()==='w'?'white':'black',dests=new Map();
   if(turn===g.me)for(const m of ch.moves({verbose:true}))dests.set(m.from,[...(dests.get(m.from)||[]),m.to]);
   g.ground.set({fen:ch.fen(),turnColor:turn,check:ch.isCheck(),lastMove:last?[last.slice(0,2),last.slice(2,4)]:undefined,
-    viewOnly:g.over,movable:{color:g.over?undefined:g.me,dests}});
+    viewOnly:g.over,premovable:{enabled:g.full.speed!=='correspondence'},movable:{color:g.over?undefined:g.me,dests}});
+}
+function goTo(n){
+  const g=G;if(!g?.ground||!g.st)return;const len=line(g).length;n=Math.max(0,Math.min(len,n));
+  if(n===shown(g))return;
+  $('gPromo').hidden=true;g.view=n===len?null:n;place(g);drawMoves(g);
+}
+function step(a){const g=G;if(!g?.st)return;
+  if(a==='flip')return g.ground?.toggleOrientation();
+  goTo({first:0,prev:shown(g)-1,next:shown(g)+1,last:Infinity}[a])}
+function drawMoves(g){
+  const hist=g.ch.history(),off=firstBlack(g)?1:0,at=shown(g),box=$('gMoves');
+  box.innerHTML=hist.map((x,i)=>((i+off)%2===0?`<i>${(i+off)/2+1}.</i>`:'')+`<button data-ply="${i+1}" class="${i+1===at?'now':''}">${esc(x)}</button>`).join('');
+  const el=box.querySelector('.now');
+  if(el){box.scrollLeft=el.offsetLeft-box.clientWidth/2;box.scrollTop=el.offsetTop-box.clientHeight/2}else box.scrollLeft=box.scrollTop=0;
+  for(const b of document.querySelectorAll('#gNav [data-n]'))b.disabled=b.dataset.n==='flip'?false:['first','prev'].includes(b.dataset.n)?at<=0:at>=hist.length;
+  $('gLive').hidden=g.view==null||g.over;
 }
 function mountBoard(g){
   const el=document.createElement('div');$('gBoard').replaceChildren(el);
@@ -229,13 +255,13 @@ function userMove(g,a,b,meta){
   $('gPromo').onclick=e=>{$('gPromo').hidden=true;const p=e.target.closest('[data-p]');if(G!==g||g.moves.length!==n)return;p?send(g,a+b+p.dataset.p):place(g)};
 }
 async function send(g,uci){
-  const p=g.pend={uci,n:g.moves.length,at:Date.now()};place(g);drawGame();
-  try{await call(`/api/board/game/${g.id}/move/${uci}`,'POST')}
+  g.view=null;const p=g.pend={uci,n:g.moves.length,at:Date.now()};place(g);drawGame();
+  try{await call(`/api/board/game/${g.id}/move/${uci}`,'POST');if(g.full.speed==='correspondence')await syncGames();if(G===g&&!g.over)drawGame()}
   catch(e){if(G!==g||g.pend!==p)return;g.pend=null;place(g);drawGame();$('gMsg').textContent=e.status?e.message:'Move not sent: connection lost.';if(!e.status)g.ctl.abort()}
 }
 function left_(g,c){           // milliseconds left for a colour right now
   const s=g.st,t=c==='white'?s.wtime:s.btime,turn=g.moves.length%2===(firstBlack(g)?1:0)?'white':'black';
-  if(g.over||turn!==c)return t;
+  if(g.over||turn!==c||t>=2147483647)return t;           // no clock
   if(g.full.speed!=='correspondence'&&g.moves.length<2)return t;
   return Math.max(0,t-((g.pend?g.pend.at:Date.now())-g.at));
 }
@@ -269,22 +295,25 @@ function drawGame(){
   const opp=g.me==='white'?'black':'white',s=g.st,o=opp[0],m=g.me[0];
   const who=(c,id)=>{const p=g.full[c]||{};return`<span class="sp"><b>${p.aiLevel?'Computer level '+esc(p.aiLevel):(p.title?esc(p.title)+' ':'')+esc(p.name||'Anonymous')}</b> <span class="mute">${esc(p.rating??'')}${p.provisional?'?':''}</span>${c===g.me&&g.diff!=null?` <span class="${g.diff>=0?'pos':'neg'}">${g.diff>=0?'+':''}${esc(g.diff)}</span>`:''}</span><span class="clk" id="${id}"></span>`};
   $('gTop').innerHTML=who(opp,'cTop');$('gBot').innerHTML=who(g.me,'cBot');
-  const hist=g.ch.history(),off=firstBlack(g)?1:0;
-  $('gMoves').innerHTML=hist.map((x,i)=>((i+off)%2===0?`<i>${(i+off)/2+1}.</i>`:'')+`<span class="${i===hist.length-1?'now':''}">${esc(x)}</span>`).join(' ');
-  $('gMoves').scrollLeft=$('gMoves').scrollWidth;$('gMoves').scrollTop=$('gMoves').scrollHeight;
+  drawMoves(g);
   const B=(a,t,c='')=>`<button class="s ${c}" data-a="${a}">${t}</button>`;
+  const nextBtn=()=>nextGame()?B('next','Next game: your turn',g.over?'':'g'):'';
   if(g.over){const[c,t]=outcome(g);$('gMsg').innerHTML=`<span class="verdict ${c}">${esc(t)}</span>`;
-    $('gBtns').innerHTML=(opts.last&&g.full.speed!=='correspondence'?B('again','New '+label(opts.last)+' game','g'):'')+B('back','Back')+`<a href="https://lichess.org/${esc(g.id)}/${g.me}" target="_blank" rel="noopener">Review on Lichess</a>`;
+    $('gBtns').innerHTML=(opts.last&&g.full.speed!=='correspondence'?B('again','New '+label(opts.last)+' game','g'):'')+nextBtn()+`<a href="https://lichess.org/${esc(g.id)}/${g.me}" target="_blank" rel="noopener">Review on Lichess</a>`;
   }else{
     const mine=g.ch.turn()===m;
     $('gMsg').textContent=s[o+'draw']?'Your opponent offers a draw.':s[o+'takeback']?'Your opponent asks to take a move back.':(mine?'Your turn':'Opponent’s turn')+(s[m+'draw']?' · draw offered':'')+(g.full.speed!=='correspondence'&&g.moves.length<2&&mine?' · play soon or the game is aborted':'');
     $('gBtns').innerHTML=(s[o+'draw']?B('draw/yes','Accept draw','g')+B('draw/no','Decline'):s[o+'takeback']?B('takeback/yes','Allow','g')+B('takeback/no','Decline'):'')
       +(g.gone?'<button class="s g" id="gClaim" data-a="claim-victory"></button>':'')
       +(g.moves.length<2?B('abort','Abort'):(s[o+'draw']||s[m+'draw']?'':B('draw/yes','Offer draw'))+B('resign','Resign'))
-      +(g.full.speed==='correspondence'?B('back','Back to games'):'');
+      +nextBtn();
   }
   clocks(g);
 }
+
+// Another correspondence game waiting for a move, offered once this one isn't
+const nextGame=()=>{if(!G||!G.over&&(G.full?.speed!=='correspondence'||G.ch?.turn()===G.me?.[0]))return null;
+  return[...games.values()].find(x=>x.gameId!==G.id&&x.isMyTurn&&!isLive(x)&&['standard','fromPosition'].includes(x.variant?.key))};
 
 // ---------- View switching and events ----------
 function setView(v){
@@ -293,7 +322,16 @@ function setView(v){
   if(v==='play'){if(canPlay()){openEvents();syncGames()}drawLobby()}
   else{if(!seek&&!liveNow())closeEvents();LG.render()}
 }
-$('views').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)};
+$('views').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;
+  if(b.dataset.v==='play'&&view==='play'&&G){closeGame();scrollTo({top:0});return}   // Play again = back to the game list
+  setView(b.dataset.v)};
+$('gBack').onclick=()=>closeGame();
+$('gNav').onclick=e=>{const b=e.target.closest('[data-n]');if(b)step(b.dataset.n)};
+$('gLive').onclick=()=>goTo(Infinity);
+$('gMoves').onclick=e=>{const b=e.target.closest('[data-ply]');if(b)goTo(+b.dataset.ply)};
+document.addEventListener('keydown',e=>{
+  if(view!=='play'||!G||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  const a={ArrowLeft:'prev',ArrowRight:'next',ArrowUp:'first',ArrowDown:'last',f:'flip'}[e.key];if(a){e.preventDefault();step(a)}});
 $('pAllow').onclick=$('toPlay').onclick=()=>{store.set('r19_goplay',true);LG.startOAuth()};
 $('pOpp').onclick=e=>{const b=e.target.closest('[data-v]');if(b){opts.opp=b.dataset.v;save();note('');drawLobby()}};
 $('pTiles').onclick=e=>{const b=e.target.closest('[data-t]');if(b)start(JSON.parse(b.dataset.t))};
@@ -309,14 +347,14 @@ $('pChL').onclick=async e=>{const a=e.target.dataset.acc,d=e.target.dataset.dec,
   challenges.delete(id);drawLobby();if(a)syncGames()};
 $('pOnL').onclick=e=>{const id=e.target.dataset.open;if(id){stopSeek();left.delete(id);openGame(id)}};
 $('gBtns').onclick=async e=>{const b=e.target.closest('[data-a]'),g=G;if(!b||!g)return;const a=b.dataset.a;
-  if(a==='back')return closeGame();
+  if(a==='next'){const x=nextGame();if(x)openGame(x.gameId);return}
   if(a==='again'){closeGame(true);return start(opts.last)}
   if(a==='resign'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to resign';b.classList.add('neg');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Resign';b.classList.remove('neg')}},4000);return}
   try{await call(`/api/board/game/${g.id}/${a}`,'POST')}catch(x){if(G===g)$('gMsg').textContent=x.message}};
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     // A phone freezes the page in the background: being paired there would forfeit the game.
-    if(touch&&seek&&seek.who!=='ai'&&!seek.t.days){stopSeek();note('Search stopped because you left the page.')}
+    if(touch&&seek&&seek.who!=='ai'&&!seek.t.days&&!seek.t.unl){stopSeek();note('Search stopped because you left the page.')}
     return}
   if(view!=='play'||!canPlay())return;
   ev?.ctl?.abort();if(G&&!G.over)G.ctl?.abort();     // connections may be dead after sleep: reconnect now
