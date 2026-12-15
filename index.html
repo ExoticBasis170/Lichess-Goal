@@ -86,7 +86,6 @@ svg text{fill:var(--mute);font-size:11px}
 #gNav svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#gNav svg.o{fill:none}
 .mat{display:flex!important;align-items:center;gap:5px;height:20px;line-height:20px}.mat .grp{display:flex}.mat piece{position:static!important;width:20px!important;height:20px!important;will-change:auto!important}.mat piece+piece{margin-left:-11px}.mat piece.black{filter:drop-shadow(.8px 0 0 #ddd) drop-shadow(-.8px 0 0 #ddd) drop-shadow(0 .8px 0 #ddd) drop-shadow(0 -.8px 0 #ddd)}.mat b{font-size:13px;color:var(--mute)!important}
 .gp{min-height:50px!important}
-#gDraw{margin:8px 0 0}@media(pointer:coarse){#gDraw{display:none}}
 #gConfirm{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px}#gConfirm button{min-height:52px;font-weight:700}
 label:has(.cfm){margin-top:8px;white-space:nowrap}.cfm{flex:0 1 auto;min-width:0}
 #gLive{width:100%;border-color:var(--gold);margin-bottom:8px}
@@ -126,8 +125,7 @@ label:has(.cfm){margin-top:8px;white-space:nowrap}.cfm{flex:0 1 auto;min-width:0
 <div id="gMid"><div id="gConfirm" hidden><button class="g" id="gYes">Confirm</button><button id="gNo">Cancel</button></div><div id="gMsg" role="status"></div>
 <div id="gNav"><button data-n="first" aria-label="First move"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button><button data-n="prev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M16 5l-9 7 9 7z"/></svg></button><button data-n="next" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M8 5l9 7-9 7z"/></svg></button><button data-n="last" aria-label="Latest move"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l9 7-9 7z"/></svg></button><button data-n="flip" aria-label="Flip board"><svg viewBox="0 0 24 24" class="o"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg></button></div>
 <button class="s" id="gLive" hidden>Viewing an earlier move · back to the game</button>
-<div id="gMoves"></div>
-<p class="mute" id="gDraw">Right-click a square for a circle, or drag for an arrow: green. With Ctrl or Shift red, Alt blue, Ctrl + Alt yellow. Left-click clears.</p><div class="row" id="gBtns" style="margin-top:8px"></div>
+<div id="gMoves"></div><div class="row" id="gBtns" style="margin-top:8px"></div>
 <div style="margin-top:8px"><label class="chk mute">Confirm moves <select class="cfm"><option value="slow">Games in days or unlimited</option><option value="all">All games</option><option value="off">Never</option></select></label></div></div>
 </div>
 </div>
