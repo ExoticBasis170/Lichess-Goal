@@ -80,10 +80,12 @@ svg text{fill:var(--mute);font-size:11px}
 .clk{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;padding:8px 12px;border-radius:4px;background:var(--panel);color:var(--mute)}
 .clk.run{background:light-dark(#d9e8c4,#384722);color:var(--hi)}.clk.low{color:var(--red)}.clk.low.run{background:var(--red);color:#fff}
 #gMsg{color:var(--hi);font-weight:500;min-height:24px}
-#gMoves{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:14px;min-height:24px}#gMoves{position:relative;align-items:center;gap:2px}#gMoves i{color:var(--mute);font-style:normal;margin-left:6px}
+#gMoves{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:14px;min-height:24px}#gMoves{position:relative;align-items:center;gap:2px}#gMoves i{flex:none;color:var(--mute);font-style:normal;margin-left:6px}
 #gMoves button{min-height:32px;padding:2px 6px;border:0;background:none;color:var(--ink);font-size:14px;flex:none}#gMoves button:hover{background:var(--panel2)}#gMoves .now{background:var(--blue)!important;color:#fff!important}
 #gNav{display:flex;gap:6px;margin:8px 0}#gNav button{flex:1;max-width:84px;min-height:46px;padding:0;display:grid;place-items:center;touch-action:manipulation}#gNav button:disabled{opacity:.35;cursor:default}
 #gNav svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#gNav svg.o{fill:none}
+.mat{display:flex!important;align-items:center;gap:5px;height:20px;line-height:20px}.mat .grp{display:flex}.mat piece{position:static!important;width:20px!important;height:20px!important;will-change:auto!important}.mat piece+piece{margin-left:-11px}.mat piece.black{filter:drop-shadow(.8px 0 0 #ddd) drop-shadow(-.8px 0 0 #ddd) drop-shadow(0 .8px 0 #ddd) drop-shadow(0 -.8px 0 #ddd)}.mat b{font-size:13px;color:var(--mute)!important}
+.gp{min-height:50px!important}
 #gConfirm{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:8px}#gConfirm button{min-height:52px;font-weight:700}
 label:has(.cfm){margin-top:8px;white-space:nowrap}.cfm{flex:0 1 auto;min-width:0}
 #gLive{width:100%;border-color:var(--gold);margin-bottom:8px}
@@ -420,6 +422,6 @@ boot();
 }
 </script>
 <script src="vendor/board.js"></script>
-<script src="play.js?v=3"></script>
+<script src="play.js?v=4"></script>
 </body>
 </html>

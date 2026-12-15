@@ -232,7 +232,19 @@ function goTo(n){
 function step(a){const g=G;if(!g?.st)return;
   if(a==='flip')return g.ground?.toggleOrientation();
   goTo({first:0,prev:shown(g)-1,next:shown(g)+1,last:Infinity}[a])}
+// Material difference: equal trades cancel out, each side shows only what it has more of
+const PIECES=[['q','queen',9],['r','rook',5],['b','bishop',3],['n','knight',3],['p','pawn',1]];
+function drawMaterial(g){
+  const n={};for(const c of position(g,shown(g)).fen().split(' ')[0])n[c]=(n[c]||0)+1;
+  const d=PIECES.map(([k,name,v])=>({name,v,n:(n[k.toUpperCase()]||0)-(n[k]||0)})),score=d.reduce((a,x)=>a+x.n*x.v,0);
+  for(const[id,c]of[['mTop',g.me==='white'?'black':'white'],['mBot',g.me]]){
+    const el=$(id);if(!el)continue;const s=c==='white'?1:-1,up=d.filter(x=>x.n*s>0),other=c==='white'?'black':'white';
+    el.innerHTML=up.map(x=>`<span class="grp">${`<piece class="${x.name} ${other}"></piece>`.repeat(x.n*s)}</span>`).join('')+(score*s>0?`<b>+${score*s}</b>`:'');
+    el.setAttribute('aria-label',up.length?'Ahead by '+up.map(x=>x.n*s+' '+x.name).join(', '):'');
+  }
+}
 function drawMoves(g){
+  drawMaterial(g);
   const hist=g.ch.history(),off=firstBlack(g)?1:0,at=shown(g),box=$('gMoves');
   box.innerHTML=hist.map((x,i)=>((i+off)%2===0?`<i>${(i+off)/2+1}.</i>`:'')+`<button data-ply="${i+1}" class="${i+1===at?'now':''}">${esc(x)}</button>`).join('');
   const el=box.querySelector('.now');
@@ -298,7 +310,7 @@ function drawGame(){
   if(g.err){$('gMsg').textContent=g.err;$('gBtns').innerHTML=`<a href="https://lichess.org/${esc(g.id)}" target="_blank" rel="noopener">Open on Lichess</a>`;return}
   if(!g.st)return;
   const opp=g.me==='white'?'black':'white',s=g.st,o=opp[0],m=g.me[0];
-  const who=(c,id)=>{const p=g.full[c]||{};return`<span class="sp"><b>${p.aiLevel?'Computer level '+esc(p.aiLevel):(p.title?esc(p.title)+' ':'')+esc(p.name||'Anonymous')}</b> <span class="mute">${esc(p.rating??'')}${p.provisional?'?':''}</span>${c===g.me&&g.diff!=null?` <span class="${g.diff>=0?'pos':'neg'}">${g.diff>=0?'+':''}${esc(g.diff)}</span>`:''}</span><span class="clk" id="${id}"></span>`};
+  const who=(c,id)=>{const p=g.full[c]||{};return`<span class="sp"><b>${p.aiLevel?'Computer level '+esc(p.aiLevel):(p.title?esc(p.title)+' ':'')+esc(p.name||'Anonymous')}</b> <span class="mute">${esc(p.rating??'')}${p.provisional?'?':''}</span>${c===g.me&&g.diff!=null?` <span class="${g.diff>=0?'pos':'neg'}">${g.diff>=0?'+':''}${esc(g.diff)}</span>`:''}<span class="mat cg-wrap" role="img" id="${id==='cTop'?'mTop':'mBot'}"></span></span><span class="clk" id="${id}"></span>`};
   $('gTop').innerHTML=who(opp,'cTop');$('gBot').innerHTML=who(g.me,'cBot');
   drawMoves(g);
   $('gConfirm').hidden=!g.stage;if(g.stage)$('gYes').textContent='Confirm '+g.ch.history().at(-1);
