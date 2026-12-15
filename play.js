@@ -11,7 +11,7 @@ const PRE={fast:[[3,0],[3,2],[5,0],[5,3]],slow:[[10,0],[10,5],[15,10],[30,0],[30
 const touch=matchMedia('(pointer:coarse)').matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-let opts={opp:'random',rated:true,level:3,friend:'',m:10,i:0,...store.get('r19_play',{})};
+let opts={opp:'random',rated:true,level:3,friend:'',m:10,i:0,confirm:'slow',...store.get('r19_play',{})};
 let view='goals',games=new Map(),challenges=new Map(),left=new Set(),finished=new Set();
 let ev=null,seek=null,G=null,lock=null;
 
@@ -162,7 +162,7 @@ function openGame(id){
   const g=G={id,moves:[],ctl:null,over:false};
   if(view!=='play')setView('play');
   $('gMsg').textContent='Loading game…';$('gBoard').innerHTML='';$('gMoves').textContent='';
-  for(const x of['gTop','gBot'])$(x).innerHTML='';$('gBtns').innerHTML='';
+  for(const x of['gTop','gBot'])$(x).innerHTML='';$('gBtns').innerHTML='';$('gConfirm').hidden=true;
   drawLobby();$('pGame').scrollIntoView({block:'start'});
   (async()=>{let wait=1000;
     while(G===g&&!g.over){
@@ -194,11 +194,11 @@ function onState(g,s){
   const before=g.moves.length;
   g.st=s;g.at=Date.now();g.moves=s.moves?s.moves.split(' '):[];
   if(g.pend&&g.moves.length!==g.pend.n)g.pend=null;
-  const was=g.over;g.over=!['created','started'].includes(s.status);
+  const was=g.over;g.over=!['created','started'].includes(s.status);if(g.over)g.stage=null;
   if(g.moves.length!==before||!g.ch||g.over)$('gPromo').hidden=true;
-  if(g.moves.length!==before)g.view=null;                // a new move brings you back to the live position
+  if(g.moves.length!==before)g.view=g.stage=null;        // a new move brings you back to the live position
   place(g);drawGame();
-  if(!g.over&&g.ch.turn()===g.me[0]&&!g.pend)g.ground.playPremove();
+  if(!g.over&&turnOf(g)===g.me&&!g.pend&&!g.stage)g.ground.playPremove();
   if(g.over&&!was){finished.add(g.id);games.delete(g.id);g.ground.cancelPremove();lock?.release().catch(()=>{});lock=null;
     if(g.moves.length>1&&g.full.rated)setTimeout(()=>LG.loadAll().then(LG.render).catch(()=>{}),3000)}
 }
@@ -208,7 +208,10 @@ function position(g,n=Infinity){        // n: stop after that many half-moves
   for(const u of line(g).slice(0,n))uciMove(ch,u);
   return ch;
 }
-const line=g=>g.pend?[...g.moves,g.pend.uci]:g.moves;
+// stage: a move shown on the board that waits for Confirm; pend: a move already sent to Lichess
+const line=g=>{const x=g.pend||g.stage;return x?[...g.moves,x.uci]:g.moves};
+const turnOf=g=>(g.moves.length+(g.pend?1:0)+(firstBlack(g)?1:0))%2?'black':'white';   // ignores a staged move
+const asks=g=>opts.confirm==='all'||opts.confirm==='slow'&&g.full.speed==='correspondence';
 const shown=g=>g.view??line(g).length;
 function place(g){
   if(g.view!=null){                     // looking back: show the old position, no moving
@@ -216,10 +219,10 @@ function place(g){
     g.ground.cancelPremove();
     g.ground.set({fen:c.fen(),turnColor:c.turn()==='w'?'white':'black',check:c.isCheck(),lastMove:u?[u.slice(0,2),u.slice(2,4)]:undefined,
       movable:{color:undefined,dests:new Map()},premovable:{enabled:false}});return}
-  const ch=g.ch=position(g),last=g.pend?.uci||g.moves.at(-1),turn=ch.turn()==='w'?'white':'black',dests=new Map();
+  const ch=g.ch=position(g),last=line(g).at(-1),turn=ch.turn()==='w'?'white':'black',dests=new Map();
   if(turn===g.me)for(const m of ch.moves({verbose:true}))dests.set(m.from,[...(dests.get(m.from)||[]),m.to]);
   g.ground.set({fen:ch.fen(),turnColor:turn,check:ch.isCheck(),lastMove:last?[last.slice(0,2),last.slice(2,4)]:undefined,
-    viewOnly:g.over,premovable:{enabled:g.full.speed!=='correspondence'},movable:{color:g.over?undefined:g.me,dests}});
+    viewOnly:g.over,premovable:{enabled:!g.stage&&g.full.speed!=='correspondence'},movable:{color:g.over?undefined:g.me,dests}});
 }
 function goTo(n){
   const g=G;if(!g?.ground||!g.st)return;const len=line(g).length;n=Math.max(0,Math.min(len,n));
@@ -247,15 +250,17 @@ function mountBoard(g){
 }
 function userMove(g,a,b,meta){
   const promo=g.ch.moves({verbose:true}).some(m=>m.from===a&&m.to===b&&m.promotion);
-  if(!promo)return send(g,a+b);
+  if(!promo)return meta?.premove?send(g,a+b):choose(g,a+b);
   if(meta?.premove)return send(g,a+b+'q');
   const n=g.moves.length;
   $('gPromo').innerHTML=['queen','knight','rook','bishop'].map(p=>`<button data-p="${p==='knight'?'n':p[0]}" aria-label="${p}"><span class="cg-wrap"><piece class="${p} ${g.me}"></piece></span></button>`).join('');
   $('gPromo').hidden=false;
-  $('gPromo').onclick=e=>{$('gPromo').hidden=true;const p=e.target.closest('[data-p]');if(G!==g||g.moves.length!==n)return;p?send(g,a+b+p.dataset.p):place(g)};
+  $('gPromo').onclick=e=>{$('gPromo').hidden=true;const p=e.target.closest('[data-p]');if(G!==g||g.moves.length!==n)return;p?choose(g,a+b+p.dataset.p):place(g)};
 }
+function choose(g,uci){if(!asks(g))return send(g,uci);g.view=null;g.stage={uci};place(g);drawGame()}
+function confirmMove(yes){const g=G,x=g?.stage;if(!x)return;g.stage=g.view=null;if(yes)return send(g,x.uci);place(g);drawGame()}
 async function send(g,uci){
-  g.view=null;const p=g.pend={uci,n:g.moves.length,at:Date.now()};place(g);drawGame();
+  g.view=g.stage=null;const p=g.pend={uci,n:g.moves.length,at:Date.now()};place(g);drawGame();
   try{await call(`/api/board/game/${g.id}/move/${uci}`,'POST');if(g.full.speed==='correspondence')await syncGames();if(G===g&&!g.over)drawGame()}
   catch(e){if(G!==g||g.pend!==p)return;g.pend=null;place(g);drawGame();$('gMsg').textContent=e.status?e.message:'Move not sent: connection lost.';if(!e.status)g.ctl.abort()}
 }
@@ -275,7 +280,7 @@ function fmt(ms){
 }
 function clocks(g){
   if(G!==g||!g.st)return;
-  const opp=g.me==='white'?'black':'white',turn=g.ch.turn()==='w'?'white':'black';
+  const opp=g.me==='white'?'black':'white',turn=turnOf(g);
   for(const[id,c]of[['cTop',opp],['cBot',g.me]]){const el=$(id);if(!el)continue;const ms=left_(g,c);el.textContent=fmt(ms);
     el.classList.toggle('run',!g.over&&turn===c);el.classList.toggle('low',g.full.speed!=='correspondence'&&ms<20000)}
   const gone=$('gClaim');if(gone&&g.gone){const w=Math.ceil((g.gone-Date.now())/1000);gone.disabled=w>0;gone.textContent=w>0?`Opponent left · claim win in ${w}s`:'Claim win'}
@@ -296,12 +301,13 @@ function drawGame(){
   const who=(c,id)=>{const p=g.full[c]||{};return`<span class="sp"><b>${p.aiLevel?'Computer level '+esc(p.aiLevel):(p.title?esc(p.title)+' ':'')+esc(p.name||'Anonymous')}</b> <span class="mute">${esc(p.rating??'')}${p.provisional?'?':''}</span>${c===g.me&&g.diff!=null?` <span class="${g.diff>=0?'pos':'neg'}">${g.diff>=0?'+':''}${esc(g.diff)}</span>`:''}</span><span class="clk" id="${id}"></span>`};
   $('gTop').innerHTML=who(opp,'cTop');$('gBot').innerHTML=who(g.me,'cBot');
   drawMoves(g);
+  $('gConfirm').hidden=!g.stage;if(g.stage)$('gYes').textContent='Confirm '+g.ch.history().at(-1);
   const B=(a,t,c='')=>`<button class="s ${c}" data-a="${a}">${t}</button>`;
   const nextBtn=()=>nextGame()?B('next','Next game: your turn',g.over?'':'g'):'';
   if(g.over){const[c,t]=outcome(g);$('gMsg').innerHTML=`<span class="verdict ${c}">${esc(t)}</span>`;
     $('gBtns').innerHTML=(opts.last&&g.full.speed!=='correspondence'?B('again','New '+label(opts.last)+' game','g'):'')+nextBtn()+`<a href="https://lichess.org/${esc(g.id)}/${g.me}" target="_blank" rel="noopener">Review on Lichess</a>`;
   }else{
-    const mine=g.ch.turn()===m;
+    const mine=turnOf(g)===g.me;
     $('gMsg').textContent=s[o+'draw']?'Your opponent offers a draw.':s[o+'takeback']?'Your opponent asks to take a move back.':(mine?'Your turn':'Opponent’s turn')+(s[m+'draw']?' · draw offered':'')+(g.full.speed!=='correspondence'&&g.moves.length<2&&mine?' · play soon or the game is aborted':'');
     $('gBtns').innerHTML=(s[o+'draw']?B('draw/yes','Accept draw','g')+B('draw/no','Decline'):s[o+'takeback']?B('takeback/yes','Allow','g')+B('takeback/no','Decline'):'')
       +(g.gone?'<button class="s g" id="gClaim" data-a="claim-victory"></button>':'')
@@ -312,7 +318,7 @@ function drawGame(){
 }
 
 // Another correspondence game waiting for a move, offered once this one isn't
-const nextGame=()=>{if(!G||!G.over&&(G.full?.speed!=='correspondence'||G.ch?.turn()===G.me?.[0]))return null;
+const nextGame=()=>{if(!G||!G.over&&(G.full?.speed!=='correspondence'||!G.st||turnOf(G)===G.me))return null;
   return[...games.values()].find(x=>x.gameId!==G.id&&x.isMyTurn&&!isLive(x)&&['standard','fromPosition'].includes(x.variant?.key))};
 
 // ---------- View switching and events ----------
@@ -327,10 +333,13 @@ $('views').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;
   setView(b.dataset.v)};
 $('gBack').onclick=()=>closeGame();
 $('gNav').onclick=e=>{const b=e.target.closest('[data-n]');if(b)step(b.dataset.n)};
+$('gYes').onclick=()=>confirmMove(true);$('gNo').onclick=()=>confirmMove(false);
+document.querySelectorAll('.cfm').forEach(x=>{x.value=opts.confirm;x.onchange=()=>{opts.confirm=x.value;save();document.querySelectorAll('.cfm').forEach(y=>y.value=x.value)}});
 $('gLive').onclick=()=>goTo(Infinity);
 $('gMoves').onclick=e=>{const b=e.target.closest('[data-ply]');if(b)goTo(+b.dataset.ply)};
 document.addEventListener('keydown',e=>{
   if(view!=='play'||!G||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  if(G.stage&&(e.key==='Escape'||e.key==='Enter'&&e.target.tagName!=='BUTTON')){e.preventDefault();confirmMove(e.key==='Enter');return}
   const a={ArrowLeft:'prev',ArrowRight:'next',ArrowUp:'first',ArrowDown:'last',f:'flip'}[e.key];if(a){e.preventDefault();step(a)}});
 $('pAllow').onclick=$('toPlay').onclick=()=>{store.set('r19_goplay',true);LG.startOAuth()};
 $('pOpp').onclick=e=>{const b=e.target.closest('[data-v]');if(b){opts.opp=b.dataset.v;save();note('');drawLobby()}};
