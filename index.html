@@ -261,20 +261,26 @@ async function loadAll(){
 }
 function ratingAt(mode,k){let r=null;for(const p of S.hist[mode]||[]){if(p.k<=k)r=p.r;else break}return r}
 
+// Rating at the end of local day k. Games come first: Lichess's history uses UTC days, which puts late-night games on the wrong date
+function endRating(mode,k){let r=null;for(const g of S.games)if(g.perf===mode){if(key(new Date(g.t))<=k)r=g.after;else break}return r??ratingAt(mode,k)}
+// Target for day k: the rating the evening before, plus an equal share of what was still missing for each day left.
+// Depends only on that rating, the goal and the deadline, never on the goal's start date.
+function dayTarget(base,target,k,end){return base==null?null:base>=target?target:base+Math.ceil((target-base)/(diff(k,end)+1))}
+
 // Daily rows for a mode between two dates; future days get blanks
 function dayRows(mode,startK,endK,startOverride){
   const gs=S.games.filter(g=>g.perf===mode),tk=todayKey(),rows=[];
-  let prev=startOverride??ratingAt(mode,key(addDays(parseKey(startK),-1)));
-  if(prev==null){const f=gs.find(g=>key(new Date(g.t))>=startK);prev=f?f.before:(S.perfs[mode]?.rating??null)}
-  const start=prev;
+  let base=endRating(mode,key(addDays(parseKey(startK),-1)));
+  if(base==null){const f=gs.find(g=>key(new Date(g.t))>=startK);base=f?f.before:(S.perfs[mode]?.rating??null)}
+  let prev=startOverride??base;const start=prev;
   for(let d=parseKey(startK);key(d)<=endK;d=addDays(d,1)){
     const k=key(d);
     if(k>tk){rows.push({k,fut:true});continue}
     const dg=gs.filter(g=>key(new Date(g.t))===k);
-    let end=dg.length?dg.at(-1).after:(ratingAt(mode,k)??prev);
+    let end=dg.length?dg.at(-1).after:(endRating(mode,k)??prev);
     if(k===tk&&S.perfs[mode]?.rating!=null&&(dg.length||end!==S.perfs[mode].rating))end=S.perfs[mode].rating;
-    rows.push({k,n:dg.length,w:dg.filter(g=>g.res==='W').length,dr:dg.filter(g=>g.res==='D').length,l:dg.filter(g=>g.res==='L').length,end,gain:end!=null&&prev!=null?end-prev:0});
-    prev=end;
+    rows.push({k,base,n:dg.length,w:dg.filter(g=>g.res==='W').length,dr:dg.filter(g=>g.res==='D').length,l:dg.filter(g=>g.res==='L').length,end,gain:end!=null&&prev!=null?end-prev:0});
+    prev=base=end;
   }
   return{rows,start};
 }
@@ -304,17 +310,18 @@ function goalData(g0){
   // goals with the same time control, target and deadline share one calculation, from the newest start
   const g={...(goals.filter(x=>x.mode===g0.mode&&x.target===g0.target&&x.end===g0.end).sort((a,b)=>a.start.localeCompare(b.start)).at(-1)||g0),id:g0.id};
   const tk=todayKey(),{rows,start}=dayRows(g.mode,g.start,g.end,g.startR);
-  const total=diff(g.start,g.end)+1,tgt=k=>Math.round(start+(g.target-start)*(diff(g.start,k)+1)/total);
+  const total=diff(g.start,g.end)+1;
   const past=rows.filter(r=>!r.fut),now=past.at(-1)?.end??start;
+  for(const r of past)r.t=dayTarget(r.base,g.target,r.k,g.end);
   const elapsed=Math.max(1,Math.min(total,diff(g.start,tk)+1));
   const daysLeft=tk>g.end?0:tk<g.start?total:diff(tk,g.end)+1;
-  const need=g.target-now,pace=tk<g.start?start:tgt(tk>g.end?g.end:tk);
+  const need=g.target-now,last=past.at(-1),pace=last?.t??start,perDay=last&&tk<=g.end?last.t-last.base:daysLeft?Math.ceil(need/daysLeft):0;
   const proj=Math.round(now+(now-start)/elapsed*Math.max(0,daysLeft-1));
   const sumN=k=>past.reduce((a,r)=>a+r[k],0),games=sumN('n');
   const best=past.reduce((b,r)=>r.n&&r.gain>(b?.gain??-1e9)?r:b,null);
   const pct=Math.max(0,Math.min(100,(now-start)/((g.target-start)||1)*100));
-  const verdict=now>=g.target?['pos','Reached']:tk>g.end?['neg','Missed']:tk<g.start?['','Not started']:now>=pace?['pos','On pace '+sign(now-pace)]:['neg','Behind '+sign(now-pace)];
-  return{tk,past,start,tgt,now,daysLeft,need,pace,proj,sumN,games,best,pct,verdict,G:g};
+  const verdict=now>=g.target?['pos','Reached']:tk>g.end?['neg','Missed']:tk<g.start?['','Not started']:now>=pace?['pos','Today’s target reached']:['',(pace-now)+' to go today'];
+  return{tk,past,start,perDay,now,daysLeft,need,pace,proj,sumN,games,best,pct,verdict,G:g};
 }
 function renderGoals(){
   $('gMode').innerHTML=MODES.map(m=>`<option value="${m}" ${m===S.mode?'selected':''}>${cap(m)}</option>`).join('');
@@ -326,7 +333,7 @@ function renderGoals(){
     return`<details class="gcard ${active?'':'done'}" data-o="g:${id}" ${isOpen('g:'+g.id,active)?'open':''}>
      <summary><span class="t">${esc(g.target)} by ${fmtShort(g.end)}</span><span class="mute">${d.start??'?'} → ${esc(g.target)} · ${fmtShort(d.G.start)}–${fmtShort(g.end)}</span><span class="verdict ${d.verdict[0]}" style="margin-left:auto">${d.verdict[1]}</span><div class="bar"><i style="width:${d.pct}%"></i></div></summary>
      <div class="gbody">
-      <div class="sum">${stat(d.now,'Current')+stat(d.need>0?d.need:0,'Still needed')+stat(d.need>0&&d.daysLeft?'+'+Math.ceil(d.need/d.daysLeft):'–','Needed per day')+stat(d.daysLeft,'Days left')}</div>
+      <div class="sum">${stat(d.now,'Current')+stat(d.need>0?d.need:0,'Still needed')+stat(d.need>0&&d.daysLeft?'+'+d.perDay:'–','Needed per day')+stat(d.daysLeft,'Days left')}</div>
       <details class="sub" data-o="s:${id}" ${isOpen('s:'+g.id,false)?'open':''}><summary>More stats</summary>
        <div class="sum">${stat(d.pace,"Today's target")+stat(`<span class="${d.proj>=g.target?'pos':'neg'}">${d.proj}</span>`,'Projected finish')+stat(d.start??'–','Start rating')+stat(d.games,'Games played')
          +stat(`${d.sumN('w')}/${d.sumN('dr')}/${d.sumN('l')}`,'W / D / L')+stat(d.games?Math.round(d.sumN('w')/d.games*100)+'%':'–','Win rate')
@@ -335,7 +342,7 @@ function renderGoals(){
       <details class="sub" data-o="l:${id}" ${isOpen('l:'+g.id,false)?'open':''}><summary>Daily log · ${d.past.length} day${d.past.length===1?'':'s'}</summary>
        ${d.past.length?`<div class="sheet"><table>
         <tr><th>Date</th><th>Games</th><th>W/D/L</th><th>ELO</th><th>Gained</th><th>Target</th><th>Diff</th></tr>
-        ${d.past.slice().reverse().map(r=>{const t=d.tgt(r.k);return`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w+'/'+r.dr+'/'+r.l:'–'}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td><td>${t}</td><td class="${r.end!=null?cls(r.end-t||0.1):''}">${r.end!=null?sign(r.end-t):''}</td></tr>`}).join('')}
+        ${d.past.slice().reverse().map(r=>{const t=r.t;return`<tr class="${r.k===tk?'today':''}"><td>${fmtDay(r.k)}</td><td>${r.n}</td><td>${r.n?r.w+'/'+r.dr+'/'+r.l:'–'}</td><td>${r.end??'–'}</td><td class="${cls(r.gain)}">${r.gain?sign(r.gain):'0'}</td><td>${t??'–'}</td><td class="${r.end!=null?cls(r.end-t||0.1):''}">${r.end!=null?sign(r.end-t):''}</td></tr>`}).join('')}
         <tr class="tot"><td>Total</td><td>${d.games}</td><td>${d.sumN('w')}/${d.sumN('dr')}/${d.sumN('l')}</td><td>${d.now}</td><td class="${cls(d.now-d.start)}">${sign(d.now-d.start)}</td><td></td><td></td></tr>
        </table></div>`:'<p class="mute">Starts '+fmtDay(g.start)+'.</p>'}
       </details>
@@ -353,7 +360,8 @@ function drawChart(){
   let pts=(S.hist[S.mode]||[]).map(p=>({t:+parseKey(p.k),r:p.r}));
   const days=+$('range').value;if(days)pts=pts.filter(p=>p.t>=+addDays(new Date(),-days));
   if(!pts.length){svg.innerHTML=`<text x="10" y="20">No rated games in this range.</text>`;return}
-  let gl=[];if(g){const{start}=dayRows(g.mode,g.start,g.end,g.startR);if(start!=null)gl=[{t:+parseKey(g.start)-864e5,r:start},{t:+parseKey(g.end),r:+g.target}]}
+  let gl=[];if(g){const tk=todayKey(),{rows,start}=dayRows(g.mode,g.start,g.end,g.startR),td=rows.find(r=>r.k===tk);   // running goal: the line goes from last night's rating to the goal
+    const a=td?{k:tk,r:td.base}:{k:g.start,r:start};if(a.r!=null)gl=[{t:+addDays(parseKey(a.k),-1),r:a.r},{t:+parseKey(g.end),r:+g.target}]}
   let x0=pts[0].t,x1=Math.max(pts.at(-1).t,Date.now());if(gl.length){x1=Math.max(x1,gl[1].t);x0=Math.min(x0,Math.max(gl[0].t,days?+addDays(new Date(),-days):-Infinity))}
   const rs=pts.map(p=>p.r).concat(gl.map(p=>p.r)),y0=Math.min(...rs)-15,y1=Math.max(...rs)+15;
   const X=t=>P.l+(t-x0)/(x1-x0||1)*(W-P.l-P.r),Y=r=>P.t+(y1-r)/(y1-y0)*(H-P.t-P.b);
